@@ -71,66 +71,72 @@ isNumber(z, { isInfinityAsNumber: true }); // 输出: true
 <!-- toc - begin -->
 - [目录](#目录)
 - [加载资源](#加载资源)
-  - [loadScript](#loadscript)
-  - [loadScriptIfUndefined](#loadscriptifundefined)
   - [loadCSS](#loadcss)
   - [loadImage](#loadimage)
+  - [loadScript](#loadscript)
+  - [loadScriptIfUndefined](#loadscriptifundefined)
   - [windowLoaded](#windowloaded)
 - [通用工具](#通用工具)
-  - [isNumber](#isnumber)
-  - [isNullish](#isnullish)
-  - [isJSONString](#isjsonstring)
-  - [isValidData](#isvaliddata)
-  - [genRndNumString](#genrndnumstring)
-  - [formatDate](#formatdate)
-  - [isValidDate](#isvaliddate)
-  - [generateCalendarVersion](#generatecalendarversion)
-  - [getDateDifference](#getdatedifference)
-  - [formatDurationFromMs](#formatdurationfromms)
-  - [deepCopy](#deepcopy)
-  - [deepFreeze](#deepfreeze)
-  - [debounce](#debounce)
-  - [throttle](#throttle)
-  - [repeatUntilConditionMet](#repeatuntilconditionmet)
+  - [compatibleExist (deprecated)](#compatibleexist)
   - [convertCamelToKebab](#convertcameltokebab)
   - [convertCamelToSnake](#convertcameltosnake)
   - [convertSnakeToCamel](#convertsnaketocamel)
+  - [debounce](#debounce)
+  - [deepCopy](#deepcopy)
+  - [deepFreeze](#deepfreeze)
+  - [formatDate](#formatdate)
+  - [formatDurationFromMs](#formatdurationfromms)
   - [formatPercentage](#formatpercentage)
+  - [generateCalendarVersion](#generatecalendarversion)
+  - [genRndNumString](#genrndnumstring)
+  - [getDateDifference](#getdatedifference)
+  - [isJSONString](#isjsonstring)
+  - [isNullish](#isnullish)
+  - [isNumber](#isnumber)
+  - [isValidData](#isvaliddata)
+  - [isValidDate](#isvaliddate)
+  - [join (deprecated)](#join)
+  - [repeatUntilConditionMet](#repeatuntilconditionmet)
+  - [throttle](#throttle)
   - [toJavaScriptGlobalName](#tojavascriptglobalname)
 - [URL](#url)
+  - [getDomain](#getdomain)
+  - [getHashQueryParam](#gethashqueryparam)
   - [getQueryParam](#getqueryparam)
   - [getUrlParam](#geturlparam)
-  - [getHashQueryParam](#gethashqueryparam)
-  - [getDomain](#getdomain)
-  - [updateQueryParam](#updatequeryparam)
-  - [isValidUrl](#isvalidurl)
   - [isValidHttpUrl](#isvalidhttpurl)
+  - [isValidUrl](#isvalidurl)
   - [parseGitHubRepository](#parsegithubrepository)
+  - [updateQueryParam](#updatequeryparam)
 - [存储](#存储)
   - [Cookie 工具](#cookie-工具)
   - [Storage 工具](#storage-工具)
 - [DOM](#dom)
   - [Class 工具](#class-工具)
+  - [customScrollBarForTransformEle (deprecated)](#customscrollbarfortransformele)
+  - [genStyleString](#genstylestring)
   - [hideElements 和 showElements](#hideelements-和-showelements)
   - [injectStyle](#injectstyle)
-  - [genStyleString](#genstylestring)
   - [newLine](#newline)
+  - [renderTable (deprecated)](#rendertable)
+  - [resetForm (deprecated)](#resetform)
 - [事件](#事件)
   - [onEvent](#onevent)
 - [计算与公式](#计算与公式)
+  - [calcContainImageSizeAndPosition (deprecated)](#calccontainimagesizeandposition)
   - [calculateAspectRatio](#calculateaspectratio)
   - [calculateCAGR](#calculatecagr)
-  - [randomBoolean](#randomboolean)
-  - [longestComSubstring](#longestcomsubstring)
   - [longestComSubsequence](#longestcomsubsequence)
+  - [longestComSubstring](#longestcomsubstring)
+  - [randomBoolean](#randomboolean)
 - [浏览器信息](#浏览器信息)
   - [detectVisitorType](#detectvisitortype)
-  - [isPhone](#isphone)
-  - [isDesktop](#isdesktop)
-  - [isTablet](#istablet)
   - [getBrowserInfo](#getbrowserinfo)
+  - [isDesktop](#isdesktop)
+  - [isPhone](#isphone)
   - [isSafePWAEnv](#issafepwaenv)
   - [isStandalonePWA](#isstandalonepwa)
+  - [isTablet](#istablet)
 - [Web 性能](#web-性能)
   - [getPerformance](#getperformance)
 - [调试](#调试)
@@ -687,6 +693,39 @@ console.log(globalName);
 _SCOPE_MY_LIBRARY
 ```
 
+#### join
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。用分隔符连接有值的参数。空值会被跳过。
+
+```javascript
+const ret = join(" - ", 123, 456);
+console.log(ret);
+```
+
+输出:
+
+```text
+123 - 456
+```
+
+#### compatibleExist
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。值存在时返回原值。否则返回替换文本，未提供替换文本时返回 `——`。
+
+```javascript
+console.log(compatibleExist(""));
+console.log(compatibleExist("", "N.A."));
+console.log(compatibleExist("Mazey", "N.A."));
+```
+
+输出:
+
+```text
+——
+N.A.
+Mazey
+```
+
 ### URL
 
 #### getQueryParam
@@ -1099,6 +1138,36 @@ a<br />b<br />c
 a<br /><br />bc
 ```
 
+#### renderTable
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。把数据渲染到 `#tbID tbody`。单元格为 `null` 时显示 `N.A.`。数据为空时显示 `No data`。
+
+```javascript
+renderTable("orders", [
+  { name: "Mazey", count: null },
+], [ "name", "count" ]);
+```
+
+#### resetForm
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。按 `name` 重置找到的第一个控件。输入框会被清空，下拉框会选中第一项。
+
+```javascript
+resetForm("username", "city");
+```
+
+#### customScrollBarForTransformEle
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。为使用 `transform` 定位的元素绘制滚动条。传入 `action: "hide"` 可以隐藏滚动条。
+
+```javascript
+customScrollBarForTransformEle({
+  containerClassName: "stage",
+  imgBoxClassName: "frame",
+  imgClassName: "photo",
+});
+```
+
 ### 事件
 
 #### onEvent
@@ -1257,6 +1326,26 @@ console.log(ret);
 
 ```text
 4
+```
+
+#### calcContainImageSizeAndPosition
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。按视口宽度适配图片。缩放后的高度更短时，图片垂直居中。更高时，图片从顶部开始排列。
+
+```javascript
+const ret = calcContainImageSizeAndPosition({
+  oriImageWidth: 300,
+  oriImageHeight: 300,
+  viewportWidth: 375,
+  viewportHeight: 812,
+});
+console.log(ret);
+```
+
+输出:
+
+```text
+{ targetImageWidth: 375, targetImageHeight: 375, top: 218.5, wPer: 1.25 }
 ```
 
 ### 浏览器信息

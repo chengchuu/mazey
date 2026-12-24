@@ -71,99 +71,105 @@ There are some examples maintained by hand below. For more information, please c
 <!-- toc - begin -->
 - Generated with ❤️
 - [Load Resource](#load-resource)
-  - [loadScript](#loadscript)
-  - [loadScriptIfUndefined](#loadscriptifundefined)
   - [loadCSS](#loadcss)
   - [loadImage](#loadimage)
+  - [loadScript](#loadscript)
+  - [loadScriptIfUndefined](#loadscriptifundefined)
   - [windowLoaded](#windowloaded)
 - [Util](#util)
-  - [isNumber](#isnumber)
-  - [isNullish](#isnullish)
-  - [isJSONString](#isjsonstring)
-  - [parseJsonSafe](#parsejsonsafe)
-  - [isCNMobileNumber](#iscnmobilenumber)
-  - [escapeHTML and unescapeHTML](#escapehtml-and-unescapehtml)
-  - [truncateByWeightedLength](#truncatebyweightedlength)
-  - [escapeHtmlAttribute](#escapehtmlattribute)
-  - [sha256Hex](#sha256hex)
-  - [isValidData](#isvaliddata)
-  - [genRndNumString](#genrndnumstring)
-  - [parseLocalDateTime](#parselocaldatetime)
-  - [formatLocalDateTime](#formatlocaldatetime)
-  - [formatDate](#formatdate)
-  - [subYears](#subyears)
-  - [isValidDate](#isvaliddate)
-  - [isToday](#istoday)
-  - [isThisYear](#isthisyear)
-  - [isThisMonth](#isthismonth)
-  - [isThisWeek](#isthisweek)
-  - [isThisHour](#isthishour)
-  - [formatDistanceToNow](#formatdistancetonow)
-  - [generateCalendarVersion](#generatecalendarversion)
-  - [formatDurationFromMs](#formatdurationfromms)
-  - [formatByteSize](#formatbytesize)
-  - [deepCopy](#deepcopy)
-  - [deepFreeze](#deepfreeze)
   - [assignDefined](#assigndefined)
-  - [debounce](#debounce)
-  - [throttle](#throttle)
-  - [repeatUntilConditionMet](#repeatuntilconditionmet)
+  - [compatibleExist (deprecated)](#compatibleexist)
   - [convertCamelToKebab](#convertcameltokebab)
   - [convertCamelToSnake](#convertcameltosnake)
   - [convertSnakeToCamel](#convertsnaketocamel)
-  - [formatPercentage](#formatpercentage)
-  - [toJavaScriptGlobalName](#tojavascriptglobalname)
+  - [debounce](#debounce)
+  - [deepCopy](#deepcopy)
+  - [deepFreeze](#deepfreeze)
   - [derivePackageMetadata](#derivepackagemetadata)
+  - [escapeHTML and unescapeHTML](#escapehtml-and-unescapehtml)
+  - [escapeHtmlAttribute](#escapehtmlattribute)
+  - [formatByteSize](#formatbytesize)
+  - [formatDate](#formatdate)
+  - [formatDistanceToNow](#formatdistancetonow)
+  - [formatDurationFromMs](#formatdurationfromms)
+  - [formatLocalDateTime](#formatlocaldatetime)
+  - [formatPercentage](#formatpercentage)
+  - [generateCalendarVersion](#generatecalendarversion)
+  - [genRndNumString](#genrndnumstring)
+  - [isCNMobileNumber](#iscnmobilenumber)
+  - [isJSONString](#isjsonstring)
+  - [isNullish](#isnullish)
+  - [isNumber](#isnumber)
+  - [isThisHour](#isthishour)
+  - [isThisMonth](#isthismonth)
+  - [isThisWeek](#isthisweek)
+  - [isThisYear](#isthisyear)
+  - [isToday](#istoday)
+  - [isValidData](#isvaliddata)
+  - [isValidDate](#isvaliddate)
+  - [join (deprecated)](#join)
+  - [parseJsonSafe](#parsejsonsafe)
+  - [parseLocalDateTime](#parselocaldatetime)
+  - [repeatUntilConditionMet](#repeatuntilconditionmet)
+  - [sha256Hex](#sha256hex)
+  - [subYears](#subyears)
+  - [throttle](#throttle)
+  - [toJavaScriptGlobalName](#tojavascriptglobalname)
+  - [truncateByWeightedLength](#truncatebyweightedlength)
 - [URL](#url)
-  - [getURLPathExtension](#geturlpathextension)
+  - [getDomain](#getdomain)
+  - [getHashQueryParam](#gethashqueryparam)
   - [getQueryParam](#getqueryparam)
   - [getUrlParam](#geturlparam)
-  - [getHashQueryParam](#gethashqueryparam)
-  - [getDomain](#getdomain)
-  - [updateQueryParam](#updatequeryparam)
-  - [isValidUrl](#isvalidurl)
+  - [getURLPathExtension](#geturlpathextension)
   - [isValidHttpUrl](#isvalidhttpurl)
+  - [isValidUrl](#isvalidurl)
   - [parseGitHubRepository](#parsegithubrepository)
+  - [updateQueryParam](#updatequeryparam)
 - [Store](#store)
   - [Cookie Helpers](#cookie-helpers)
   - [Storage Helpers](#storage-helpers)
 - [DOM](#dom)
   - [Class Helpers](#class-helpers)
-  - [hideElements and showElements](#hideelements-and-showelements)
-  - [isValidCssSelector](#isvalidcssselector)
-  - [resolveElementTarget](#resolveelementtarget)
-  - [extractElementText](#extractelementtext)
-  - [injectStyle](#injectstyle)
   - [createCSSRule](#createcssrule)
+  - [customScrollBarForTransformEle (deprecated)](#customscrollbarfortransformele)
+  - [extractElementText](#extractelementtext)
+  - [hideElements and showElements](#hideelements-and-showelements)
+  - [injectStyle](#injectstyle)
+  - [isValidCssSelector](#isvalidcssselector)
   - [newLine](#newline)
+  - [renderTable (deprecated)](#rendertable)
+  - [resetForm (deprecated)](#resetform)
+  - [resolveElementTarget](#resolveelementtarget)
 - [Event](#event)
   - [onEvent](#onevent)
 - [Calculate and Formula](#calculate-and-formula)
+  - [calcContainImageSizeAndPosition (deprecated)](#calccontainimagesizeandposition)
   - [calculateAspectRatio](#calculateaspectratio)
   - [calculateCAGR](#calculatecagr)
-  - [randomBoolean](#randomboolean)
-  - [longestComSubstring](#longestcomsubstring)
   - [longestComSubsequence](#longestcomsubsequence)
+  - [longestComSubstring](#longestcomsubstring)
+  - [randomBoolean](#randomboolean)
 - [Browser Information](#browser-information)
-  - [getSystemTheme](#getsystemtheme)
-  - [resolveThemePreference](#resolvethemepreference)
-  - [setThemePreference](#setthemepreference)
-  - [resolveLanguagePreference](#resolvelanguagepreference)
-  - [setLanguagePreference](#setlanguagepreference)
   - [detectVisitorType](#detectvisitortype)
-  - [isPhone](#isphone)
-  - [isDesktop](#isdesktop)
-  - [isTablet](#istablet)
-  - [isIOS](#isios)
-  - [isAndroid](#isandroid)
-  - [isMacOS](#ismacos)
-  - [isWindows](#iswindows)
-  - [isLinux](#islinux)
-  - [getBrowserInfo](#getbrowserinfo)
   - [getBrowserClassNames](#getbrowserclassnames)
+  - [getBrowserInfo](#getbrowserinfo)
+  - [getSystemTheme](#getsystemtheme)
+  - [isAndroid](#isandroid)
+  - [isDesktop](#isdesktop)
+  - [isIOS](#isios)
+  - [isLinux](#islinux)
+  - [isMacOS](#ismacos)
+  - [isPhone](#isphone)
   - [isSafePWAEnv](#issafepwaenv)
   - [isStandalonePWA](#isstandalonepwa)
+  - [isTablet](#istablet)
+  - [isWindows](#iswindows)
   - [listenMediaQueryChanges](#listenmediaquerychanges)
+  - [resolveLanguagePreference](#resolvelanguagepreference)
+  - [resolveThemePreference](#resolvethemepreference)
+  - [setLanguagePreference](#setlanguagepreference)
+  - [setThemePreference](#setthemepreference)
   - [watchServiceWorkerUpdates](#watchserviceworkerupdates)
 - [Web Performance](#web-performance)
   - [getPerformance](#getperformance)
@@ -1020,6 +1026,39 @@ Output:
 The helper does not read `package.json` itself and does not mutate the supplied
 manifest.
 
+#### join
+
+Deprecated. Retained for compatibility with Mazey 1.4.39. Join truthy values with a separator. Falsy values are skipped.
+
+```javascript
+const ret = join(" - ", 123, 456);
+console.log(ret);
+```
+
+Output:
+
+```text
+123 - 456
+```
+
+#### compatibleExist
+
+Deprecated. Retained for compatibility with Mazey 1.4.39. Return the value when it is truthy. Otherwise return the replacement, or `——`.
+
+```javascript
+console.log(compatibleExist(""));
+console.log(compatibleExist("", "N.A."));
+console.log(compatibleExist("Mazey", "N.A."));
+```
+
+Output:
+
+```text
+——
+N.A.
+Mazey
+```
+
 ### URL
 
 #### getURLPathExtension
@@ -1501,6 +1540,36 @@ a<br />b<br />c
 a<br /><br />bc
 ```
 
+#### renderTable
+
+Deprecated. Retained for compatibility with Mazey 1.4.39. Render rows into `#tbID tbody`. A `null` cell becomes `N.A.`. An empty array renders `No data`.
+
+```javascript
+renderTable("orders", [
+  { name: "Mazey", count: null },
+], [ "name", "count" ]);
+```
+
+#### resetForm
+
+Deprecated. Retained for compatibility with Mazey 1.4.39. Clear the first control for each `name`. An input becomes an empty string, and a select returns to its first option.
+
+```javascript
+resetForm("username", "city");
+```
+
+#### customScrollBarForTransformEle
+
+Deprecated. Retained for compatibility with Mazey 1.4.39. Draw a scrollbar for an element positioned with `transform`. Pass `action: "hide"` to hide it.
+
+```javascript
+customScrollBarForTransformEle({
+  containerClassName: "stage",
+  imgBoxClassName: "frame",
+  imgClassName: "photo",
+});
+```
+
 ### Event
 
 #### onEvent
@@ -1659,6 +1728,26 @@ Output:
 
 ```text
 4
+```
+
+#### calcContainImageSizeAndPosition
+
+Deprecated. Retained for compatibility with Mazey 1.4.39. Fit an image to the viewport width. Center it when the scaled height is shorter than the viewport. Start it at the top when the scaled height is taller.
+
+```javascript
+const ret = calcContainImageSizeAndPosition({
+  oriImageWidth: 300,
+  oriImageHeight: 300,
+  viewportWidth: 375,
+  viewportHeight: 812,
+});
+console.log(ret);
+```
+
+Output:
+
+```text
+{ targetImageWidth: 375, targetImageHeight: 375, top: 218.5, wPer: 1.25 }
 ```
 
 ### Browser Information

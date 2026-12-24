@@ -6,6 +6,7 @@ import {
   genStyleString, getDomain, getBrowserInfo,
   setClass, setImgSizeBySrc, addClass,
   newLine, hasClass, removeClass, addStyle, addInlineStyle, injectStyle,
+  renderTable, resetForm, customScrollBarForTransformEle,
   extractElementText, getPageMeta, hide, hideElements, isValidCssSelector,
   resolveElementTarget, show, showElements,
 } from "../lib/index.esm";
@@ -242,6 +243,102 @@ describe("injectStyle", () => {
     expect(addInlineStyle({ inlineStyle: style, id: "legacy-style" })).toBe(true);
     expect(document.getElementById("legacy-style")?.innerHTML).toBe(style);
     expect(addInlineStyle()).toBe(false);
+  });
+});
+
+describe("renderTable", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "<table id=\"orders\"><tbody></tbody></table>";
+  });
+
+  it("renders cells and replaces null with N.A.", () => {
+    renderTable("orders", [ { name: "Mazey", count: null } ], [ "name", "count" ]);
+    expect(document.querySelector("#orders tbody").innerHTML)
+      .toBe("<tr><td>Mazey</td><td>N.A.</td></tr>");
+  });
+
+  it("renders the empty state", () => {
+    renderTable("orders", [], [ "name", "count" ]);
+    expect(document.querySelector("#orders tbody").innerHTML)
+      .toBe("<tr><td colspan=\"2\">No data</td></tr>");
+  });
+});
+
+describe("resetForm", () => {
+  it("clears an input and selects the first option", () => {
+    document.body.innerHTML = [
+      "<input name=\"username\" value=\"Mazey\">",
+      "<select name=\"city\"><option>Shanghai</option><option selected>Beijing</option></select>",
+    ].join("");
+    resetForm("username", "city");
+    expect(document.getElementsByName("username")[0].value).toBe("");
+    expect(document.getElementsByName("city")[0].selectedIndex).toBe(0);
+  });
+});
+
+describe("customScrollBarForTransformEle", () => {
+  beforeEach(() => {
+    document.head.innerHTML = "";
+    document.body.innerHTML = [
+      "<div class=\"stage\">",
+      "<div class=\"frame\"><img class=\"photo\"></div>",
+      "</div>",
+    ].join("");
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("hides the bar immediately", () => {
+    expect(customScrollBarForTransformEle({
+      containerClassName: "stage",
+      action: "hide",
+    })).toBe(true);
+    expect(document.getElementById("bar-is-hide").innerHTML).toContain("display: none");
+  });
+
+  it("warns when the image is missing and still returns true", () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    document.body.innerHTML = "<div class=\"stage\"></div>";
+    expect(customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgClassName: "missing",
+      imgBoxClassName: "frame",
+    })).toBe(true);
+    jest.advanceTimersByTime(25);
+    expect(warn).toHaveBeenCalledWith("Need element's Dom instance.");
+    expect(document.getElementById("bar-init")).not.toBeNull();
+    warn.mockRestore();
+  });
+
+  it("places the bar from the transform and element heights", () => {
+    jest.useFakeTimers();
+    const stage = document.querySelector(".stage");
+    const frame = document.querySelector(".frame");
+    const photo = document.querySelector(".photo");
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { value: 400 });
+    frame.style.transform = "matrix(1, 0, 0, 1, 0, -40)";
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === frame) {
+        return { transform: "matrix(1, 0, 0, 1, 0, -40)" };
+      }
+      return { transform: "none" };
+    });
+
+    expect(customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    })).toBe(true);
+    jest.advanceTimersByTime(25);
+
+    expect(document.getElementById("bar-top").innerHTML).toContain("top: 10.00%");
+    expect(document.getElementById("bar-bottom").innerHTML).toContain("bottom: 40.00%");
+    expect(document.getElementById("bar-is-hide").innerHTML).toContain("display: block");
+    window.getComputedStyle.mockRestore();
   });
 });
 

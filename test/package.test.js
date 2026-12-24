@@ -248,6 +248,18 @@ describe("package API catalog", () => {
       const comment = aliasDeclaration.slice(aliasDeclaration.lastIndexOf("/**"));
       expect(comment).toContain(`@deprecated Use \`${canonical}\` instead.`);
     });
+    [
+      "join",
+      "compatibleExist",
+      "renderTable",
+      "resetForm",
+      "calcContainImageSizeAndPosition",
+      "customScrollBarForTransformEle",
+    ].forEach(name => {
+      const declaration = declarations.indexOf(`declare function ${name}`);
+      const comment = declarations.slice(declarations.lastIndexOf("/**", declaration), declaration);
+      expect(comment).toContain("@deprecated Retained for compatibility with Mazey 1.4.39.");
+    });
     expect(declarations).toContain("declare function friendlyInterval(");
     expect(declarations).toContain("declare function addInlineStyle(");
     expect(declarations).toContain("@deprecated Use `getDateDifference` instead.");

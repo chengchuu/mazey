@@ -1,5 +1,5 @@
 import type { MazeyElement } from "./typing";
-import { isNonEmptyArray } from "./util";
+import { formatPercentage, isNonEmptyArray } from "./util";
 import { mazeyCon } from "./debug";
 
 /**
@@ -891,4 +891,262 @@ export function extractElementText(
   return normalizeWhitespace
     ? text.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim()
     : text;
+}
+
+/**
+ * Render rows into a table body.
+ *
+ * `null` cell values become `N.A.`. An empty data array renders one cell
+ * containing `No data`. The cell text is written as HTML.
+ *
+ * Usage:
+ *
+ * ```javascript
+ * import { renderTable } from "mazey";
+ *
+ * renderTable("orders", [
+ *   { name: "Mazey", count: 2 },
+ * ], [ "name", "count" ]);
+ * ```
+ *
+ * @param tbID Table element ID. The function fills `#tbID tbody`.
+ * @param data Row objects. An empty array renders the empty-state row.
+ * @param property Property names, in column order.
+ * @deprecated Retained for compatibility with Mazey 1.4.39.
+ * @category DOM
+ */
+export function renderTable(tbID: string | null = null, data: Array<Record<string, unknown>> = [], property: string[] = []): void {
+  const tbody = document.querySelector(`#${tbID} tbody`);
+  const displayCell = (value: unknown): unknown => value === null ? "N.A." : value;
+  let content = "";
+  (tbody as HTMLElement).innerHTML = "";
+  if (!data.length) {
+    content = `<tr><td colspan="${property.length}">No data</td></tr>`;
+  } else {
+    for (let i = 0; i < data.length; i++) {
+      const item = data[i];
+      content += "<tr>";
+      for (let column = 0; column < property.length; column++) {
+        content += `<td>${displayCell(item[property[column]])}</td>`;
+      }
+      content += "</tr>";
+    }
+  }
+  (tbody as HTMLElement).innerHTML = content;
+}
+
+/**
+ * Clear the first form control found for each name.
+ *
+ * An `input` is set to an empty string. A `select` selects its first option.
+ * Other tags are left unchanged.
+ *
+ * Usage:
+ *
+ * ```javascript
+ * import { resetForm } from "mazey";
+ *
+ * resetForm("username", "city");
+ * ```
+ *
+ * @param names `name` attributes of the controls to reset.
+ * @deprecated Retained for compatibility with Mazey 1.4.39.
+ * @category DOM
+ */
+export function resetForm(...names: string[]): void {
+  for (let i = 0; i < names.length; i++) {
+    const control = document.getElementsByName(names[i])[0];
+    const tagName = control.tagName.toLowerCase();
+    if (tagName === "input") {
+      (control as HTMLInputElement).value = "";
+    } else if (tagName === "select") {
+      (control as HTMLSelectElement).options[0].selected = true;
+    }
+  }
+}
+
+/**
+ * Draw a fixed scrollbar for an element positioned with `transform`.
+ *
+ * `action: "hide"` hides the bar immediately. Other calls inject the bar and,
+ * after 25 milliseconds, place it from the element's translate Y and height.
+ * The function returns `true` before that delayed update finishes.
+ *
+ * Usage:
+ *
+ * ```javascript
+ * import { customScrollBarForTransformEle } from "mazey";
+ *
+ * customScrollBarForTransformEle({
+ *   containerClassName: "stage",
+ *   imgBoxClassName: "frame",
+ *   imgClassName: "photo",
+ * });
+ * customScrollBarForTransformEle({
+ *   containerClassName: "stage",
+ *   action: "hide",
+ * });
+ * ```
+ *
+ * @param options.containerClassName Class of the transformed element's container.
+ * @param options.imgBoxClassName Class of the transformed box.
+ * @param options.imgBoxDom Transformed box element. Used before the class lookup.
+ * @param options.imgClassName Class of the image.
+ * @param options.imgDom Image element. Used before the class lookup.
+ * @param options.action Pass `hide` to hide the scrollbar.
+ * @param options.customStyle CSS declarations appended to the default bar rule.
+ * @returns `true` after scheduling or hiding the bar.
+ * @remarks Browser only. The delayed update reads `transform` as a CSS matrix.
+ * @deprecated Retained for compatibility with Mazey 1.4.39.
+ * @category DOM
+ */
+export function customScrollBarForTransformEle({
+  containerClassName = "",
+  imgBoxClassName = "",
+  imgBoxDom = null,
+  imgClassName = "",
+  imgDom = null,
+  action = "",
+  customStyle = "",
+}: {
+  containerClassName?: string;
+  imgBoxClassName?: string;
+  imgBoxDom?: Element | null;
+  imgClassName?: string;
+  imgDom?: Element | null;
+  action?: string;
+  customStyle?: string;
+} = {}): boolean {
+  const barIsHideId = "bar-is-hide";
+  const barTopId = "bar-top";
+  const barBottomId = "bar-bottom";
+  if (action === "hide") {
+    addInlineStyle({
+      inlineStyle: `
+        .${containerClassName}::after {
+          display: none;
+        }
+      `,
+      id: barIsHideId,
+    });
+    return true;
+  }
+  setTimeout(() => {
+    addInlineStyle({
+      inlineStyle: `
+        .${containerClassName}::after {
+          content: ' ';
+          position: fixed;
+          top: 0;
+          right: 2px;
+          min-height: 0vh;
+          max-height: 100vh;
+          width: 6px;
+          border-radius: 3px;
+          box-shadow: inset 0 0 6px rgba(0,0,0,.3);
+          -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,.3);
+          background-color: rgb(109, 108, 109);
+          ${customStyle}
+        }
+      `,
+      id: "bar-init",
+    });
+    const image = imgDom || document.querySelector(`.${imgClassName}`);
+    if (!image) {
+      console.warn("Need element's Dom instance.");
+      return;
+    }
+    const imageBox = imgBoxDom || document.querySelector(`.${imgBoxClassName}`);
+    if (!imageBox) {
+      console.warn("Need element box's Dom instance.");
+      return;
+    }
+    const boxToTop = readTranslateY();
+    const imageHeight = image.clientHeight;
+    const windowHeight = readContainerHeight();
+    const topOverflow = readTopOverflow();
+    const bottomOverflow = readBottomOverflow();
+    if (!hideBarWhenVisible()) {
+      setBarTop();
+      setBarBottom();
+    }
+
+    function readTranslateY(): number {
+      const translates = window.getComputedStyle(imageBox as Element, null).transform;
+      return parseFloat(translates.substring(6).split(",")[5] || "");
+    }
+
+    function readContainerHeight(): number {
+      return (document.querySelector(`.${containerClassName}`) as HTMLElement).clientHeight;
+    }
+
+    function readTopOverflow(): { box2To: number; per: string } {
+      let box2To = boxToTop;
+      if (box2To >= 0) {
+        box2To = 0;
+      }
+      box2To = Math.abs(box2To);
+      return {
+        box2To,
+        per: formatPercentage(box2To / imageHeight, 2),
+      };
+    }
+
+    function readBottomOverflow(): { box2ToBottom: number; per: string } {
+      const remindImageHeight = windowHeight - boxToTop;
+      let box2ToBottom = imageHeight - remindImageHeight;
+      if (box2ToBottom <= 0) {
+        box2ToBottom = 0;
+      }
+      return {
+        box2ToBottom,
+        per: formatPercentage(box2ToBottom / imageHeight, 2),
+      };
+    }
+
+    function hideBarWhenVisible(): boolean {
+      if (!topOverflow.box2To && !bottomOverflow.box2ToBottom) {
+        return addInlineStyle({
+          inlineStyle: `
+            .${containerClassName}::after {
+              display: none;
+            }
+          `,
+          id: barIsHideId,
+        });
+      }
+      addInlineStyle({
+        inlineStyle: `
+          .${containerClassName}::after {
+            display: block;
+          }
+        `,
+        id: barIsHideId,
+      });
+      return false;
+    }
+
+    function setBarTop(): boolean {
+      return addInlineStyle({
+        inlineStyle: `
+          .${containerClassName}::after {
+            top: ${topOverflow.per};
+          }
+        `,
+        id: barTopId,
+      });
+    }
+
+    function setBarBottom(): boolean {
+      return addInlineStyle({
+        inlineStyle: `
+          .${containerClassName}::after {
+            bottom: ${bottomOverflow.per};
+          }
+        `,
+        id: barBottomId,
+      });
+    }
+  }, 25);
+  return true;
 }

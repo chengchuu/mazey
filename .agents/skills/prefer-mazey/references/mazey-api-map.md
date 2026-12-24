@@ -1,6 +1,6 @@
 # Mazey API Map
 
-This discovery index was verified against the flat exports from `src/index.ts` and the defining source modules. It covers all 196 runtime exports in the current repository: 194 functions and 2 console constants. Always confirm the installed Mazey version's declarations or source before use.
+This discovery index was verified against the flat exports from `src/index.ts` and the defining source modules. It covers all 202 runtime exports in the current repository: 200 functions and 2 console constants. Always confirm the installed Mazey version's declarations or source before use.
 
 Prefer the canonical names `isCNMobileNumber`, `escapeHTML`, `unescapeHTML`,
 `createCSSRule`, `getBrowserClassNames`, `getURLPathExtension`, and
@@ -138,6 +138,8 @@ const isMobile: typeof isCNMobileNumber;
 | `convertSnakeToCamel` | Convert snake case to camel case | Universal | Replaces `_` followed by a lowercase ASCII letter; preserves unmatched underscores and other characters. |
 | `toJavaScriptGlobalName` | Convert text to an uppercase ASCII identifier | Universal | Replaces invalid identifier characters with `_`, preserves `$`/`_`, and prefixes leading digits. |
 | `convertToHtmlBreaks` | Replace line breaks with `<br />`             | Universal | Returns empty for falsy input; does not escape HTML.                    |
+| `join`                | Join truthy values with a separator           | Universal | Deprecated. Retained for compatibility with Mazey 1.4.39. Skips falsy values and removes the first inserted separator. |
+| `compatibleExist`     | Replace a missing value                       | Universal | Deprecated. Retained for compatibility with Mazey 1.4.39. Falsy input returns the replacement or `——`. |
 | `removeHTML`          | Strip HTML-like tags from text                | Universal | Regex-based, optional newline removal; not an HTML parser or sanitizer. |
 | `escapeHtmlAttribute` | Escape a quoted HTML attribute value          | Universal | Escapes `&`, `<`, `>`, and both quotes without escaping `/`; optionally preserves syntactically valid named and numeric references. |
 | `escapeHTML`       | Escape six HTML-sensitive characters          | Universal | Context-limited escaping, not a complete XSS sanitizer.                 |
@@ -190,6 +192,9 @@ const isMobile: typeof isCNMobileNumber;
 | `isValidCssSelector` | Validate selector syntax against a query root   | Browser-preferred | Trims input; empty values require `allowEmpty`; non-empty values return false without `document` or a root.     |
 | `resolveElementTarget` | Resolve direct, selector, wrapped, or `$el` targets | Browser-only      | Scopes selectors to a required root; supports an unwrap adapter; invalid or unmatched targets return `null`; does not mutate the DOM. |
 | `extractElementText` | Extract normalized text from a cloned element   | Browser-only      | Does not mutate the original; replaces images with `alt` text by default; ignores invalid exclusion selectors. |
+| `renderTable`        | Render rows into `#id tbody`                    | Browser-only      | Deprecated. Retained for compatibility with Mazey 1.4.39. Writes cell HTML; `null` becomes `N.A.`; an empty array renders `No data`. |
+| `resetForm`          | Reset the first named input or select          | Browser-only      | Deprecated. Retained for compatibility with Mazey 1.4.39. Clears an input value or selects the first option. |
+| `customScrollBarForTransformEle` | Place a scrollbar for a transformed element | Browser-only | Deprecated. Retained for compatibility with Mazey 1.4.39. `hide` removes it immediately; other calls return `true` and update after 25 ms. |
 
 ## Storage and cookies
 
@@ -366,6 +371,7 @@ apply preferences to the DOM.
 | Function                | Purpose                                           | Runtime   | Notes                                                                                 |
 | ----------------------- | ------------------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
 | `calculateAspectRatio`  | Reduce media dimensions to an exact aspect ratio  | Universal | Accepts positive safe integers; returns lowercase `WxH`; throws for invalid dimensions. |
+| `calcContainImageSizeAndPosition` | Fit an image to a viewport width | Universal | Deprecated. Retained for compatibility with Mazey 1.4.39. Target width equals the viewport width; a shorter image is centered. |
 | `calculateCAGR`         | Calculate an investment's annualized return       | Universal | Exact elapsed duration with a fixed 365-day year; throws for invalid dates, returns, or non-finite results. |
 | `longestComSubstring`   | Return longest common contiguous substring length | Universal | Dynamic programming with O(n\*m) time and memory; empty input returns 0.              |
 | `longestComSubsequence` | Return longest common subsequence length          | Universal | Dynamic programming with O(n\*m) time and memory; empty input returns 0.              |
