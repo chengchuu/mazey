@@ -327,8 +327,8 @@ Pages, then uploads `docs/`.
 
 `.github/workflows/publish-npm.yml` validates pull requests to `main` and
 `release/v*`. Pushes to `release/v*` run the full preview pipeline, publish the
-package to npm and GitHub Packages, restore temporarily changed package files,
-and create the version tag.
+package to npm using trusted publishing and to GitHub Packages, restore
+temporarily changed package files, and create the version tag.
 
 Do not publish, tag, deploy, push, or modify registry credentials unless the user
 explicitly requests that action. A workflow branch must also satisfy the

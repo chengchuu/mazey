@@ -388,3 +388,84 @@ export function isHit(rate: number): boolean {
 export function inRate(rate: number): boolean {
   return randomBoolean(rate);
 }
+
+export type ContainImageSizeAndPosition = {
+  targetImageWidth: number;
+  targetImageHeight: number;
+  top: number;
+  wPer: number;
+};
+
+/**
+ * Fit an image to a viewport width and center it vertically when it is shorter.
+ *
+ * The target width equals the viewport width. A shorter scaled image is
+ * centered, so `top` is half of the remaining height. A taller scaled image
+ * starts at the top.
+ *
+ * Usage:
+ *
+ * ```javascript
+ * import { calcContainImageSizeAndPosition } from "mazey";
+ *
+ * const ret = calcContainImageSizeAndPosition({
+ *   oriImageWidth: 300,
+ *   oriImageHeight: 300,
+ *   viewportWidth: 375,
+ *   viewportHeight: 812,
+ * });
+ * console.log(ret);
+ * ```
+ *
+ * Output:
+ *
+ * ```text
+ * { targetImageWidth: 375, targetImageHeight: 375, top: 218.5, wPer: 1.25 }
+ * ```
+ *
+ * @param options.oriImageWidth Original image width. A non-positive or non-finite width returns zeros.
+ * @param options.oriImageHeight Original image height.
+ * @param options.viewportWidth Viewport width. This becomes the target width.
+ * @param options.viewportHeight Viewport height used for vertical placement.
+ * @returns Target size, top offset, and width scale. Missing or non-finite dimensions return zeros.
+ * @deprecated Retained for compatibility with Mazey 1.4.39.
+ * @category Calculate and Formula
+ */
+export function calcContainImageSizeAndPosition({
+  oriImageWidth = 0,
+  oriImageHeight = 0,
+  viewportWidth = 0,
+  viewportHeight = 0,
+}: {
+  oriImageWidth?: number;
+  oriImageHeight?: number;
+  viewportWidth?: number;
+  viewportHeight?: number;
+} = {}): ContainImageSizeAndPosition {
+  const finiteResult = (
+    targetImageWidth: number,
+    targetImageHeight: number,
+    top: number,
+    wPer: number,
+  ): ContainImageSizeAndPosition => ({
+    targetImageWidth,
+    targetImageHeight,
+    top,
+    wPer,
+  });
+  const hasUsableWidth = Number.isFinite(oriImageWidth) && oriImageWidth > 0;
+  const hasUsableHeight = Number.isFinite(oriImageHeight) && oriImageHeight >= 0;
+  const hasUsableViewport = Number.isFinite(viewportWidth) && viewportWidth >= 0
+    && Number.isFinite(viewportHeight) && viewportHeight >= 0;
+  if (!hasUsableWidth || !hasUsableHeight || !hasUsableViewport) {
+    return finiteResult(0, 0, 0, 0);
+  }
+  const targetImageWidth = viewportWidth;
+  const wPer = viewportWidth / oriImageWidth;
+  const targetImageHeight = oriImageHeight * wPer;
+  let top = 0;
+  if (targetImageHeight < viewportHeight) {
+    top = (viewportHeight - targetImageHeight) / 2;
+  }
+  return finiteResult(targetImageWidth, targetImageHeight, top, wPer);
+}

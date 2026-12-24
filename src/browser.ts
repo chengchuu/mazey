@@ -1112,6 +1112,14 @@ export function getBrowserInfo(): BrowserInfo {
 }
 
 /**
+ * Deprecated alias of {@link getBrowserInfo}.
+ *
+ * @deprecated Use `getBrowserInfo` instead.
+ * @category Browser Information
+ */
+export const getBrowserType = getBrowserInfo;
+
+/**
  * Get CSS class-name tokens from the cached browser classification.
  *
  * Each available classification value receives the optional prefix and

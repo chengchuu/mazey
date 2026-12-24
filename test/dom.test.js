@@ -5,7 +5,8 @@
 import {
   genStyleString, getDomain, getBrowserInfo,
   setClass, setImgSizeBySrc, addClass,
-  newLine, hasClass, removeClass, addStyle, injectStyle,
+  newLine, hasClass, removeClass, addStyle, addInlineStyle, injectStyle,
+  renderTable, resetForm, customScrollBarForTransformEle,
   extractElementText, getPageMeta, hide, hideElements, isValidCssSelector,
   resolveElementTarget, show, showElements,
 } from "../lib/index.esm";
@@ -235,6 +236,543 @@ describe("injectStyle", () => {
 
   it("exposes addStyle as the same function", () => {
     expect(addStyle).toBe(injectStyle);
+  });
+
+  it("keeps addInlineStyle as an object-argument wrapper", () => {
+    const style = "body { background-color: orange; }";
+    expect(addInlineStyle({ inlineStyle: style, id: "legacy-style" })).toBe(true);
+    expect(document.getElementById("legacy-style")?.innerHTML).toBe(style);
+    expect(addInlineStyle()).toBe(false);
+  });
+});
+
+describe("renderTable", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "<table id=\"orders\"><tbody></tbody></table>";
+  });
+
+  it("renders cells and replaces null with N.A.", () => {
+    renderTable("orders", [ { name: "Mazey", count: null } ], [ "name", "count" ]);
+    expect(document.querySelector("#orders tbody").innerHTML)
+      .toBe("<tr><td>Mazey</td><td>N.A.</td></tr>");
+  });
+
+  it("renders the empty state", () => {
+    renderTable("orders", [], [ "name", "count" ]);
+    expect(document.querySelector("#orders tbody").innerHTML)
+      .toBe("<tr><td colspan=\"2\">No data</td></tr>");
+  });
+
+  it("inserts cell values as text", () => {
+    const markup = "<img src=x onerror=\"alert(1)\">";
+    renderTable("orders", [ { name: markup, count: 2 } ], [ "name", "count" ]);
+    const cells = document.querySelectorAll("#orders td");
+    expect(cells[0].textContent).toBe(markup);
+    expect(cells[0].querySelector("img")).toBeNull();
+    expect(cells[1].textContent).toBe("2");
+    expect(document.querySelector("#orders tbody").innerHTML).not.toContain("<img");
+  });
+
+  it("inserts cell values as HTML when trustedHtml is true", () => {
+    renderTable("orders", [ { name: "<b>Mazey</b>" } ], [ "name" ], { trustedHtml: true });
+    expect(document.querySelector("#orders b").textContent).toBe("Mazey");
+  });
+
+  it.each([ "42", "orders:2026" ])("renders a table with id %s", id => {
+    document.body.innerHTML = `<table id="${id}"><tbody><tr><td>old</td></tr></tbody></table>`;
+    renderTable(id, [ { name: "Mazey" } ], [ "name" ]);
+    expect(document.getElementById(id).querySelector("td").textContent).toBe("Mazey");
+  });
+
+  it("returns when the table or tbody is missing", () => {
+    document.body.innerHTML = "";
+    expect(() => {
+      renderTable("orders", [ { name: "Mazey" } ], [ "name" ]);
+    }).not.toThrow();
+    document.body.innerHTML = "<table id=\"orders\"></table>";
+    expect(() => {
+      renderTable("orders", [ { name: "Mazey" } ], [ "name" ]);
+    }).not.toThrow();
+    expect(document.getElementById("orders").innerHTML).toBe("");
+  });
+});
+
+describe("resetForm", () => {
+  it("clears an input and selects the first option", () => {
+    document.body.innerHTML = [
+      "<input name=\"username\" value=\"Mazey\">",
+      "<select name=\"city\"><option>Shanghai</option><option selected>Beijing</option></select>",
+    ].join("");
+    resetForm("username", "city");
+    expect(document.getElementsByName("username")[0].value).toBe("");
+    expect(document.getElementsByName("city")[0].selectedIndex).toBe(0);
+  });
+
+  it("skips a missing control and an empty select", () => {
+    document.body.innerHTML = [
+      "<input name=\"username\" value=\"Mazey\">",
+      "<select name=\"empty\"></select>",
+    ].join("");
+    expect(() => {
+      resetForm("missing", "empty", "username");
+    }).not.toThrow();
+    expect(document.getElementsByName("username")[0].value).toBe("");
+    expect(document.getElementsByName("empty")[0].selectedIndex).toBe(-1);
+  });
+});
+
+function scrollBarStyleId(containerClassName, part) {
+  return `mazey-scrollbar-${part}-${encodeURIComponent(containerClassName)}`;
+}
+
+describe("customScrollBarForTransformEle", () => {
+  beforeEach(() => {
+    document.head.innerHTML = "";
+    document.body.innerHTML = [
+      "<div class=\"stage\">",
+      "<div class=\"frame\"><img class=\"photo\"></div>",
+      "</div>",
+    ].join("");
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("hides the bar immediately", () => {
+    expect(customScrollBarForTransformEle({
+      containerClassName: "stage",
+      action: "hide",
+    })).toBe(true);
+    expect(document.getElementById(scrollBarStyleId("stage", "hide")).innerHTML).toContain("display: none");
+  });
+
+  it("warns when the image is missing and still returns true", () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    document.body.innerHTML = "<div class=\"stage\"></div>";
+    expect(customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgClassName: "missing",
+      imgBoxClassName: "frame",
+    })).toBe(true);
+    jest.advanceTimersByTime(25);
+    expect(warn).toHaveBeenCalledWith("Need element's Dom instance.");
+    expect(document.getElementById(scrollBarStyleId("stage", "init"))).not.toBeNull();
+    warn.mockRestore();
+  });
+
+  it("places the bar from the transform and element heights", () => {
+    jest.useFakeTimers();
+    const stage = document.querySelector(".stage");
+    const frame = document.querySelector(".frame");
+    const photo = document.querySelector(".photo");
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { value: 400 });
+    frame.style.transform = "matrix(1, 0, 0, 1, 0, -40)";
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === frame) {
+        return { transform: "matrix(1, 0, 0, 1, 0, -40)" };
+      }
+      return { transform: "none" };
+    });
+
+    expect(customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    })).toBe(true);
+    jest.advanceTimersByTime(25);
+
+    expect(document.getElementById(scrollBarStyleId("stage", "top")).innerHTML).toContain("top: 10.00%");
+    expect(document.getElementById(scrollBarStyleId("stage", "bottom")).innerHTML).toContain("bottom: 40.00%");
+    expect(document.getElementById(scrollBarStyleId("stage", "hide")).innerHTML).toContain("display: block");
+    window.getComputedStyle.mockRestore();
+  });
+
+  it("cancels a pending placement when the same container is hidden", () => {
+    jest.useFakeTimers();
+    const stage = document.querySelector(".stage");
+    const photo = document.querySelector(".photo");
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { value: 400 });
+    jest.spyOn(window, "getComputedStyle").mockReturnValue({
+      transform: "matrix(1, 0, 0, 1, 0, -40)",
+    });
+
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    });
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      action: "hide",
+    });
+    jest.advanceTimersByTime(25);
+
+    expect(document.getElementById(scrollBarStyleId("stage", "hide")).innerHTML).toContain("display: none");
+    expect(document.getElementById(scrollBarStyleId("stage", "top"))).toBeNull();
+
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    });
+    jest.advanceTimersByTime(25);
+    expect(document.getElementById(scrollBarStyleId("stage", "hide")).innerHTML).toContain("display: block");
+    window.getComputedStyle.mockRestore();
+  });
+
+  it("warns instead of querying an empty image class", () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    expect(customScrollBarForTransformEle({
+      containerClassName: "stage",
+    })).toBe(true);
+    expect(() => {
+      jest.advanceTimersByTime(25);
+    }).not.toThrow();
+    expect(warn).toHaveBeenCalledWith("Need element's Dom instance.");
+    warn.mockRestore();
+  });
+
+  it("warns instead of querying an empty box class", () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const photo = document.querySelector(".photo");
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgDom: photo,
+    });
+    jest.advanceTimersByTime(25);
+    expect(warn).toHaveBeenCalledWith("Need element box's Dom instance.");
+    warn.mockRestore();
+  });
+
+  it.each([
+    [ "none", "0.00%", "50.00%" ],
+    [ "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -40, 0, 1)", "10.00%", "40.00%" ],
+  ])("places the bar for transform %s", (transform, top, bottom) => {
+    jest.useFakeTimers();
+    const stage = document.querySelector(".stage");
+    const frame = document.querySelector(".frame");
+    const photo = document.querySelector(".photo");
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { value: 400 });
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === frame) {
+        return { transform };
+      }
+      return { transform: "none" };
+    });
+
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    });
+    jest.advanceTimersByTime(25);
+
+    expect(document.getElementById(scrollBarStyleId("stage", "top")).innerHTML).toContain(`top: ${top}`);
+    expect(document.getElementById(scrollBarStyleId("stage", "bottom")).innerHTML).toContain(`bottom: ${bottom}`);
+    expect(document.getElementById(scrollBarStyleId("stage", "hide")).innerHTML).toContain("display: block");
+    window.getComputedStyle.mockRestore();
+  });
+
+  it("keeps style rules for each container", () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = [
+      "<div class=\"stage\"><div class=\"frame\"><img class=\"photo\"></div></div>",
+      "<div class=\"panel\"><div class=\"panel-frame\"><img class=\"panel-photo\"></div></div>",
+    ].join("");
+    const stage = document.querySelector(".stage");
+    const panel = document.querySelector(".panel");
+    const frame = document.querySelector(".frame");
+    const panelFrame = document.querySelector(".panel-frame");
+    const photo = document.querySelector(".photo");
+    const panelPhoto = document.querySelector(".panel-photo");
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(panel, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { value: 400 });
+    Object.defineProperty(panelPhoto, "clientHeight", { value: 400 });
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === frame || element === panelFrame) {
+        return { transform: "matrix(1, 0, 0, 1, 0, -40)" };
+      }
+      return { transform: "none" };
+    });
+
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      action: "hide",
+    });
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    });
+    customScrollBarForTransformEle({
+      containerClassName: "panel",
+      imgBoxClassName: "panel-frame",
+      imgClassName: "panel-photo",
+    });
+    jest.advanceTimersByTime(25);
+
+    const stageInit = document.getElementById(scrollBarStyleId("stage", "init"));
+    const panelInit = document.getElementById(scrollBarStyleId("panel", "init"));
+    const stageHide = document.getElementById(scrollBarStyleId("stage", "hide"));
+    const panelHide = document.getElementById(scrollBarStyleId("panel", "hide"));
+    expect(stageInit.innerHTML).toContain(".stage::after");
+    expect(panelInit.innerHTML).toContain(".panel::after");
+    expect(stageHide.innerHTML).toContain(".stage::after");
+    expect(stageHide.innerHTML).toContain("display: block");
+    expect(panelHide.innerHTML).toContain(".panel::after");
+    expect(panelHide.innerHTML).toContain("display: block");
+    expect(document.getElementById(scrollBarStyleId("stage", "top")).innerHTML).toContain("top: 10.00%");
+    expect(document.getElementById(scrollBarStyleId("panel", "top")).innerHTML).toContain("top: 10.00%");
+    window.getComputedStyle.mockRestore();
+  });
+
+  it("keeps the first deadline and applies the latest arguments", () => {
+    jest.useFakeTimers();
+    const stage = document.querySelector(".stage");
+    const frame = document.querySelector(".frame");
+    const photo = document.querySelector(".photo");
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { value: 400 });
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === frame) {
+        return { transform: "matrix(1, 0, 0, 1, 0, -40)", position: "static" };
+      }
+      return { transform: "none", position: "static" };
+    });
+
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "missing",
+      customStyle: "opacity: 0.2;",
+    });
+    jest.advanceTimersByTime(16);
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+      customStyle: "outline: 1px solid red;",
+    });
+    jest.advanceTimersByTime(9);
+
+    const init = document.getElementById(scrollBarStyleId("stage", "init")).innerHTML;
+    expect(init).toContain("outline: 1px solid red;");
+    expect(init).not.toContain("opacity: 0.2;");
+    expect(document.getElementById(scrollBarStyleId("stage", "top")).innerHTML).toContain("top: 10.00%");
+    window.getComputedStyle.mockRestore();
+  });
+
+  it("positions the bar inside the container", () => {
+    jest.useFakeTimers();
+    const stage = document.querySelector(".stage");
+    const frame = document.querySelector(".frame");
+    const photo = document.querySelector(".photo");
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { value: 400 });
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === frame) {
+        return { transform: "matrix(1, 0, 0, 1, 0, -40)", position: "static" };
+      }
+      return { transform: "none", position: stage.style.position || "static" };
+    });
+
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    });
+    jest.advanceTimersByTime(25);
+    expect(stage.style.position).toBe("relative");
+    const init = document.getElementById(scrollBarStyleId("stage", "init")).innerHTML;
+    expect(init).toContain("position: absolute");
+    expect(init).not.toContain("position: fixed");
+    expect(init).not.toContain("100vh");
+
+    stage.style.position = "fixed";
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    });
+    jest.advanceTimersByTime(25);
+    expect(stage.style.position).toBe("fixed");
+    window.getComputedStyle.mockRestore();
+  });
+
+  it("escapes class names that contain CSS syntax", () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = [
+      "<div class=\"stage:large\">",
+      "<div class=\"frame:box\"><img class=\"photo:large\"></div>",
+      "</div>",
+    ].join("");
+    const stage = document.getElementsByClassName("stage:large")[0];
+    const frame = document.getElementsByClassName("frame:box")[0];
+    const photo = document.getElementsByClassName("photo:large")[0];
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { value: 400 });
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === frame) {
+        return { transform: "matrix(1, 0, 0, 1, 0, -40)", position: "relative" };
+      }
+      return { transform: "none", position: "relative" };
+    });
+
+    expect(customScrollBarForTransformEle({
+      containerClassName: "stage:large",
+      imgBoxClassName: "frame:box",
+      imgClassName: "photo:large",
+    })).toBe(true);
+    expect(() => {
+      jest.advanceTimersByTime(25);
+    }).not.toThrow();
+    const selector = ".stage\\:large::after";
+    expect(document.getElementById(scrollBarStyleId("stage:large", "init")).innerHTML).toContain(selector);
+    expect(document.getElementById(scrollBarStyleId("stage:large", "top")).innerHTML).toContain("top: 10.00%");
+    window.getComputedStyle.mockRestore();
+  });
+
+  it("reads each container's own image and box", () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = [
+      "<div class=\"stage\"><div class=\"frame\"><img class=\"photo\"></div></div>",
+      "<div class=\"panel\"><div class=\"frame\"><img class=\"photo\"></div></div>",
+    ].join("");
+    const stage = document.querySelector(".stage");
+    const panel = document.querySelector(".panel");
+    const stageFrame = stage.querySelector(".frame");
+    const panelFrame = panel.querySelector(".frame");
+    const stagePhoto = stage.querySelector(".photo");
+    const panelPhoto = panel.querySelector(".photo");
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(panel, "clientHeight", { value: 200 });
+    Object.defineProperty(stagePhoto, "clientHeight", { value: 400 });
+    Object.defineProperty(panelPhoto, "clientHeight", { value: 200 });
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === stageFrame) {
+        return { transform: "matrix(1, 0, 0, 1, 0, -40)", position: "static" };
+      }
+      if (element === panelFrame) {
+        return { transform: "none", position: "static" };
+      }
+      return { transform: "none", position: "static" };
+    });
+
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    });
+    customScrollBarForTransformEle({
+      containerClassName: "panel",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    });
+    jest.advanceTimersByTime(25);
+
+    expect(document.getElementById(scrollBarStyleId("stage", "top")).innerHTML).toContain("top: 10.00%");
+    expect(document.getElementById(scrollBarStyleId("panel", "hide")).innerHTML).toContain("display: none");
+    expect(document.getElementById(scrollBarStyleId("panel", "top"))).toBeNull();
+    window.getComputedStyle.mockRestore();
+  });
+
+  it("uses a supplied image element before the class lookup", () => {
+    jest.useFakeTimers();
+    const stage = document.querySelector(".stage");
+    const frame = document.querySelector(".frame");
+    const photo = document.querySelector(".photo");
+    const supplied = document.createElement("img");
+    supplied.className = "photo";
+    document.body.appendChild(supplied);
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { value: 400 });
+    Object.defineProperty(supplied, "clientHeight", { value: 100 });
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === frame) {
+        return { transform: "matrix(1, 0, 0, 1, 0, -40)", position: "static" };
+      }
+      return { transform: "none", position: "static" };
+    });
+
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+      imgDom: supplied,
+    });
+    jest.advanceTimersByTime(25);
+
+    expect(document.getElementById(scrollBarStyleId("stage", "top")).innerHTML).toContain("top: 40.00%");
+    expect(document.getElementById(scrollBarStyleId("stage", "bottom")).innerHTML).toContain("bottom: 0.00%");
+    window.getComputedStyle.mockRestore();
+  });
+
+  it("hides the bar when the image height is zero", () => {
+    jest.useFakeTimers();
+    const stage = document.querySelector(".stage");
+    const frame = document.querySelector(".frame");
+    const photo = document.querySelector(".photo");
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { configurable: true, value: 400 });
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === frame) {
+        return { transform: "matrix(1, 0, 0, 1, 0, -40)", position: "static" };
+      }
+      return { transform: "none", position: "static" };
+    });
+    const place = () => {
+      customScrollBarForTransformEle({
+        containerClassName: "stage",
+        imgBoxClassName: "frame",
+        imgClassName: "photo",
+      });
+      jest.advanceTimersByTime(25);
+    };
+
+    place();
+    expect(document.getElementById(scrollBarStyleId("stage", "hide")).innerHTML).toContain("display: block");
+
+    Object.defineProperty(photo, "clientHeight", { configurable: true, value: 0 });
+    place();
+
+    const hide = document.getElementById(scrollBarStyleId("stage", "hide")).innerHTML;
+    const top = document.getElementById(scrollBarStyleId("stage", "top")).innerHTML;
+    const bottom = document.getElementById(scrollBarStyleId("stage", "bottom")).innerHTML;
+    expect(hide).toContain("display: none");
+    expect(`${top} ${bottom}`).not.toMatch(/Infinity|NaN/);
+    window.getComputedStyle.mockRestore();
+  });
+
+  it("warns when the container is missing or removed", () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    customScrollBarForTransformEle({ containerClassName: "" });
+    expect(() => {
+      jest.advanceTimersByTime(25);
+    }).not.toThrow();
+    expect(warn).toHaveBeenCalledWith("Need container's Dom instance.");
+
+    warn.mockClear();
+    customScrollBarForTransformEle({
+      containerClassName: "stage",
+      imgBoxClassName: "frame",
+      imgClassName: "photo",
+    });
+    document.querySelector(".stage").remove();
+    expect(() => {
+      jest.advanceTimersByTime(25);
+    }).not.toThrow();
+    expect(warn).toHaveBeenCalledWith("Need container's Dom instance.");
+    expect(document.getElementById(scrollBarStyleId("stage", "init"))).toBeNull();
+    warn.mockRestore();
   });
 });
 

@@ -18,7 +18,8 @@ import {
   getFileSize, formatByteSize, getCurrentVersion,
   genUniqueNumString, generateRndNum, genHashCode, sha256Hex,
   floatToPercent, floatFixed, throttle, debounce,
-  doFn, mNow, mTrim, removeHtml, truncateZHString,
+  doFn, mNow, mTrim, removeHtml, truncateZHString, friendlyInterval,
+  join, compatibleExist,
   convertKebabToCamel, convert10To26, zAxiosIsValidRes,
   unsanitize, sanitizeInput, unsanitizeInput, escapeHtmlAttribute,
   isFunction, isString, isBoolean, isNullish, isUdfOrNul, toJavaScriptGlobalName,
@@ -123,6 +124,24 @@ test("mTrim: Transfer 'abc ' to 'abc'?", () => {
 test("mTrim: Trims Unicode and all-whitespace strings", () => {
   expect(mTrim("\u00a0\u3000Mazey\u3000\u00a0")).toBe("Mazey");
   expect(mTrim("\t\n\u3000")).toBe("");
+});
+
+test("join: joins truthy values and skips falsy values", () => {
+  expect(join(" - ", 123, 456)).toBe("123 - 456");
+  expect(join("-", "a", "", "b", null, 0, "c")).toBe("a-b-c");
+  expect(join(" - ")).toBe("");
+});
+
+test("compatibleExist: returns the value, replacement, or default dash", () => {
+  expect(compatibleExist("")).toBe("——");
+  expect(compatibleExist("", "N.A.")).toBe("N.A.");
+  expect(compatibleExist("Mazey", "N.A.")).toBe("Mazey");
+  expect(compatibleExist(undefined)).toBe("——");
+  expect(compatibleExist(null, "N.A.")).toBe("N.A.");
+  expect(compatibleExist(0, "N.A.")).toBe("N.A.");
+  expect(compatibleExist(false, "N.A.")).toBe("N.A.");
+  expect(compatibleExist(2, "N.A.")).toBe(2);
+  expect(compatibleExist(true)).toBe(true);
 });
 
 test("mNow: Delegates to Date.now", () => {
@@ -1119,6 +1138,14 @@ describe("getDateDifference", () => {
     expect(getFriendlyInterval(0, 90061000, { type: "text" })).toBe(
       getDateDifference(0, 90061000, { type: "text" })
     );
+  });
+
+  test("keeps friendlyInterval as an object-argument wrapper", () => {
+    expect(friendlyInterval({ start: 0, end: 90061000, type: "text" })).toBe(
+      getDateDifference(0, 90061000, { type: "text" })
+    );
+    expect(friendlyInterval({ start: 0, end: 86400000 })).toBe(1);
+    expect(friendlyInterval()).toBe(getDateDifference());
   });
 });
 
