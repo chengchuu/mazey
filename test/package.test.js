@@ -223,6 +223,10 @@ describe("package API catalog", () => {
       convertCamelToUnder: "convertCamelToSnake",
       convertUnderToCamel: "convertSnakeToCamel",
       floatToPercent: "formatPercentage",
+      getBrowserType: "getBrowserInfo",
+      trim: "mTrim",
+      getSearchQueryParam: "getQueryParam",
+      updateQueryStringParameter: "updateQueryParam",
     };
     Object.entries(renames).forEach(([ legacy, canonical ]) => {
       expect(declarations).toContain(`declare function ${canonical}(`);
@@ -244,5 +248,24 @@ describe("package API catalog", () => {
       const comment = aliasDeclaration.slice(aliasDeclaration.lastIndexOf("/**"));
       expect(comment).toContain(`@deprecated Use \`${canonical}\` instead.`);
     });
+    [
+      "join",
+      "compatibleExist",
+      "renderTable",
+      "resetForm",
+      "calcContainImageSizeAndPosition",
+      "customScrollBarForTransformEle",
+    ].forEach(name => {
+      const declaration = declarations.indexOf(`declare function ${name}`);
+      const comment = declarations.slice(declarations.lastIndexOf("/**", declaration), declaration);
+      expect(comment).toContain("@deprecated Retained for compatibility with Mazey 1.4.39.");
+    });
+    expect(declarations).toContain("declare function compatibleExist<T>(instance: T, replaceStr?: string): T | string;");
+    expect(declarations).toContain("declare function renderTable<Row extends object>(");
+    expect(declarations).toContain("declare function friendlyInterval(");
+    expect(declarations).toContain("declare function addInlineStyle(");
+    expect(declarations).toContain("@deprecated Use `getDateDifference` instead.");
+    expect(mazey.friendlyInterval).toEqual(expect.any(Function));
+    expect(mazey.addInlineStyle).toEqual(expect.any(Function));
   });
 });

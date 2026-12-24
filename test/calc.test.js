@@ -10,6 +10,7 @@ import {
   isHit,
   inRate,
   randomBoolean,
+  calcContainImageSizeAndPosition,
 } from "../lib/index.esm";
 
 const millisecondsPerDay = 24 * 60 * 60 * 1000;
@@ -17,6 +18,58 @@ const millisecondsPerDay = 24 * 60 * 60 * 1000;
 function expectedCAGR(totalReturn, durationInDays) {
   return Math.pow(1 + totalReturn, 365 / durationInDays) - 1;
 }
+
+describe("calcContainImageSizeAndPosition", () => {
+  test("centers an image that is shorter than the viewport", () => {
+    expect(calcContainImageSizeAndPosition({
+      oriImageWidth: 300,
+      oriImageHeight: 300,
+      viewportWidth: 375,
+      viewportHeight: 812,
+    })).toEqual({
+      targetImageWidth: 375,
+      targetImageHeight: 375,
+      top: 218.5,
+      wPer: 1.25,
+    });
+  });
+
+  test("starts a taller image at the top", () => {
+    expect(calcContainImageSizeAndPosition({
+      oriImageWidth: 100,
+      oriImageHeight: 400,
+      viewportWidth: 200,
+      viewportHeight: 200,
+    })).toEqual({
+      targetImageWidth: 200,
+      targetImageHeight: 800,
+      top: 0,
+      wPer: 2,
+    });
+  });
+
+  test("returns finite zeros when a dimension cannot be scaled", () => {
+    const zeros = {
+      targetImageWidth: 0,
+      targetImageHeight: 0,
+      top: 0,
+      wPer: 0,
+    };
+    expect(calcContainImageSizeAndPosition()).toEqual(zeros);
+    expect(calcContainImageSizeAndPosition({
+      oriImageWidth: 0,
+      oriImageHeight: 300,
+      viewportWidth: 375,
+      viewportHeight: 812,
+    })).toEqual(zeros);
+    expect(calcContainImageSizeAndPosition({
+      oriImageWidth: Number.POSITIVE_INFINITY,
+      oriImageHeight: 300,
+      viewportWidth: 375,
+      viewportHeight: 812,
+    })).toEqual(zeros);
+  });
+});
 
 describe("calculateAspectRatio", () => {
   it.each([

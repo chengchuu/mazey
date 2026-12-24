@@ -8,6 +8,7 @@ export {
   mNow,
   getDateDifference,
   getFriendlyInterval,
+  friendlyInterval,
   formatDurationFromMs,
   parseLocalDateTime,
   formatLocalDateTime,

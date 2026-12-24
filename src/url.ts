@@ -205,6 +205,14 @@ export function getQueryParam(param: string): string {
 }
 
 /**
+ * Deprecated alias of {@link getQueryParam}.
+ *
+ * @deprecated Use `getQueryParam` instead.
+ * @category URL
+ */
+export const getSearchQueryParam = getQueryParam;
+
+/**
  * Get the all query params of the current Web URL(`location.search`).
  *
  * Usage:
@@ -342,6 +350,14 @@ export function updateQueryParam(url: string, param: string, value: string): str
   }
   return `${base}?${updatedParts.join("&")}${hash}`;
 }
+
+/**
+ * Deprecated alias of {@link updateQueryParam}.
+ *
+ * @deprecated Use `updateQueryParam` instead.
+ * @category URL
+ */
+export const updateQueryStringParameter = updateQueryParam;
 
 /**
  * Get the hash query param's value of the current Web URL(`location.hash`).

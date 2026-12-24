@@ -543,6 +543,28 @@ export function getFriendlyInterval(start: number | string | Date = 0, end: numb
   return getDateDifference(start, end, options);
 }
 
+/**
+ * Deprecated object-argument wrapper for {@link getDateDifference}.
+ *
+ * @deprecated Use `getDateDifference` instead.
+ * @param options.start Start date or timestamp.
+ * @param options.end End date or timestamp.
+ * @param options.type Formatting type. Use `d` for whole days or `text` for an English duration.
+ * @returns The result of `getDateDifference`.
+ * @category Util
+ */
+export function friendlyInterval({
+  start = 0,
+  end = 0,
+  type = "d",
+}: {
+  start?: number | string | Date;
+  end?: number | string | Date;
+  type?: string;
+} = {}): number | string {
+  return getDateDifference(start, end, { type });
+}
+
 function formatDurationUnit(value: number, unit: string): string {
   const roundedValue = Math.round(value * 10) / 10;
   const unitLabel = roundedValue === 1 ? unit : `${unit}s`;

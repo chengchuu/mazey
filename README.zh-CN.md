@@ -71,66 +71,72 @@ isNumber(z, { isInfinityAsNumber: true }); // 输出: true
 <!-- toc - begin -->
 - [目录](#目录)
 - [加载资源](#加载资源)
-  - [loadScript](#loadscript)
-  - [loadScriptIfUndefined](#loadscriptifundefined)
   - [loadCSS](#loadcss)
   - [loadImage](#loadimage)
+  - [loadScript](#loadscript)
+  - [loadScriptIfUndefined](#loadscriptifundefined)
   - [windowLoaded](#windowloaded)
 - [通用工具](#通用工具)
-  - [isNumber](#isnumber)
-  - [isNullish](#isnullish)
-  - [isJSONString](#isjsonstring)
-  - [isValidData](#isvaliddata)
-  - [genRndNumString](#genrndnumstring)
-  - [formatDate](#formatdate)
-  - [isValidDate](#isvaliddate)
-  - [generateCalendarVersion](#generatecalendarversion)
-  - [getDateDifference](#getdatedifference)
-  - [formatDurationFromMs](#formatdurationfromms)
-  - [deepCopy](#deepcopy)
-  - [deepFreeze](#deepfreeze)
-  - [debounce](#debounce)
-  - [throttle](#throttle)
-  - [repeatUntilConditionMet](#repeatuntilconditionmet)
+  - [compatibleExist (deprecated)](#compatibleexist)
   - [convertCamelToKebab](#convertcameltokebab)
   - [convertCamelToSnake](#convertcameltosnake)
   - [convertSnakeToCamel](#convertsnaketocamel)
+  - [debounce](#debounce)
+  - [deepCopy](#deepcopy)
+  - [deepFreeze](#deepfreeze)
+  - [formatDate](#formatdate)
+  - [formatDurationFromMs](#formatdurationfromms)
   - [formatPercentage](#formatpercentage)
+  - [generateCalendarVersion](#generatecalendarversion)
+  - [genRndNumString](#genrndnumstring)
+  - [getDateDifference](#getdatedifference)
+  - [isJSONString](#isjsonstring)
+  - [isNullish](#isnullish)
+  - [isNumber](#isnumber)
+  - [isValidData](#isvaliddata)
+  - [isValidDate](#isvaliddate)
+  - [join (deprecated)](#join)
+  - [repeatUntilConditionMet](#repeatuntilconditionmet)
+  - [throttle](#throttle)
   - [toJavaScriptGlobalName](#tojavascriptglobalname)
 - [URL](#url)
+  - [getDomain](#getdomain)
+  - [getHashQueryParam](#gethashqueryparam)
   - [getQueryParam](#getqueryparam)
   - [getUrlParam](#geturlparam)
-  - [getHashQueryParam](#gethashqueryparam)
-  - [getDomain](#getdomain)
-  - [updateQueryParam](#updatequeryparam)
-  - [isValidUrl](#isvalidurl)
   - [isValidHttpUrl](#isvalidhttpurl)
+  - [isValidUrl](#isvalidurl)
   - [parseGitHubRepository](#parsegithubrepository)
+  - [updateQueryParam](#updatequeryparam)
 - [存储](#存储)
   - [Cookie 工具](#cookie-工具)
   - [Storage 工具](#storage-工具)
 - [DOM](#dom)
   - [Class 工具](#class-工具)
+  - [customScrollBarForTransformEle (deprecated)](#customscrollbarfortransformele)
+  - [genStyleString](#genstylestring)
   - [hideElements 和 showElements](#hideelements-和-showelements)
   - [injectStyle](#injectstyle)
-  - [genStyleString](#genstylestring)
   - [newLine](#newline)
+  - [renderTable (deprecated)](#rendertable)
+  - [resetForm (deprecated)](#resetform)
 - [事件](#事件)
   - [onEvent](#onevent)
 - [计算与公式](#计算与公式)
+  - [calcContainImageSizeAndPosition (deprecated)](#calccontainimagesizeandposition)
   - [calculateAspectRatio](#calculateaspectratio)
   - [calculateCAGR](#calculatecagr)
-  - [randomBoolean](#randomboolean)
-  - [longestComSubstring](#longestcomsubstring)
   - [longestComSubsequence](#longestcomsubsequence)
+  - [longestComSubstring](#longestcomsubstring)
+  - [randomBoolean](#randomboolean)
 - [浏览器信息](#浏览器信息)
   - [detectVisitorType](#detectvisitortype)
-  - [isPhone](#isphone)
-  - [isDesktop](#isdesktop)
-  - [isTablet](#istablet)
   - [getBrowserInfo](#getbrowserinfo)
+  - [isDesktop](#isdesktop)
+  - [isPhone](#isphone)
   - [isSafePWAEnv](#issafepwaenv)
   - [isStandalonePWA](#isstandalonepwa)
+  - [isTablet](#istablet)
 - [Web 性能](#web-性能)
   - [getPerformance](#getperformance)
 - [调试](#调试)
@@ -458,6 +464,8 @@ console.log(version);
 
 `YYYY-MM-DD HH:mm:ss` 格式的字符串按本地时间解析。其他日期字符串使用运行环境原生的 `Date` 解析器。需要跨环境稳定解析时，请使用时间戳，或使用包含明确时区的 ISO 8601 字符串。结束时间早于开始时间，或任一日期无效时，函数返回空字符串。
 
+`friendlyInterval({ start, end, type })` 仍作为弃用包装保留，并调用 `getDateDifference`。
+
 用法:
 
 ```javascript
@@ -685,11 +693,46 @@ console.log(globalName);
 _SCOPE_MY_LIBRARY
 ```
 
+#### join
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。用分隔符连接有值的参数。空值会被跳过。
+
+```javascript
+const ret = join(" - ", 123, 456);
+console.log(ret);
+```
+
+输出:
+
+```text
+123 - 456
+```
+
+#### compatibleExist
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。值为真时按原类型返回，数字和布尔值也一样。`null`、`undefined`、`0` 和 `false` 等假值返回替换文本。未提供替换文本时返回 `——`。
+
+```javascript
+console.log(compatibleExist(""));
+console.log(compatibleExist("", "N.A."));
+console.log(compatibleExist("Mazey", "N.A."));
+```
+
+输出:
+
+```text
+——
+N.A.
+Mazey
+```
+
 ### URL
 
 #### getQueryParam
 
 从当前 Web URL 的查询字符串 (`location.search`) 中获取参数值。
+
+`getSearchQueryParam` 仍作为 `getQueryParam` 的弃用别名保留。
 
 用法:
 
@@ -780,6 +823,8 @@ http://example.com:7890/test/thanks?id=1
 #### updateQueryParam
 
 更新输入 URL 中的查询参数值。
+
+`updateQueryStringParameter` 仍作为 `updateQueryParam` 的弃用别名保留。
 
 用法:
 
@@ -956,7 +1001,7 @@ showElements(document.querySelector("#temporary-message"));
 
 在 `<head>` 中添加 `<style>` 元素。
 
-`addStyle` 是 `injectStyle` 的弃用兼容别名。
+`addStyle` 是 `injectStyle` 的弃用兼容别名。`addInlineStyle` 接受 `{ inlineStyle, id }`，并调用 `injectStyle`。
 
 用法:
 
@@ -1091,6 +1136,36 @@ console.log(ret2);
 ```text
 a<br />b<br />c
 a<br /><br />bc
+```
+
+#### renderTable
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留，单元格写入方式有一处变化。Mazey 1.4.39 把单元格内容按 HTML 写入。当前调用把单元格内容按文本写入。可信标记需要写入 HTML 时，传入 `{ trustedHtml: true }`。单元格为 `null` 时显示 `N.A.`。数据为空时显示 `No data`。
+
+```javascript
+renderTable("orders", [
+  { name: "Mazey", count: null },
+], [ "name", "count" ]);
+```
+
+#### resetForm
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。按 `name` 重置找到的第一个控件。输入框会被清空。下拉框有选项时会选中第一项。找不到控件时跳过该名称。下拉框没有选项时保持不变。
+
+```javascript
+resetForm("username", "city");
+```
+
+#### customScrollBarForTransformEle
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。为使用 `transform` 定位的元素绘制滚动条。传入 `action: "hide"` 会立即隐藏滚动条，并取消同一容器尚未完成的定位。同一容器在 25 ms 更新前再次调用时，沿用第一次的截止时间，并采用最新参数。滚动条定位在容器内部。图片高度为 0 时隐藏滚动条。每个容器保留自己的样式规则。
+
+```javascript
+customScrollBarForTransformEle({
+  containerClassName: "stage",
+  imgBoxClassName: "frame",
+  imgClassName: "photo",
+});
 ```
 
 ### 事件
@@ -1253,6 +1328,26 @@ console.log(ret);
 4
 ```
 
+#### calcContainImageSizeAndPosition
+
+已弃用，仅为兼容 Mazey 1.4.39 而保留。按视口宽度适配图片。缩放后的高度更短时，图片垂直居中。更高时，图片从顶部开始排列。原始宽度不是正数，或任一尺寸不是有限数时，宽度、高度、`top` 和 `wPer` 都返回 0。
+
+```javascript
+const ret = calcContainImageSizeAndPosition({
+  oriImageWidth: 300,
+  oriImageHeight: 300,
+  viewportWidth: 375,
+  viewportHeight: 812,
+});
+console.log(ret);
+```
+
+输出:
+
+```text
+{ targetImageWidth: 375, targetImageHeight: 375, top: 218.5, wPer: 1.25 }
+```
+
 ### 浏览器信息
 
 #### detectVisitorType
@@ -1359,7 +1454,7 @@ true
 
 #### getBrowserInfo
 
-获取浏览器信息。
+获取浏览器信息。`getBrowserType` 仍作为弃用别名保留。
 
 用法:
 

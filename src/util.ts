@@ -544,6 +544,93 @@ export function mTrim(str: string): string {
 }
 
 /**
+ * Deprecated alias of {@link mTrim}.
+ *
+ * @deprecated Use `mTrim` instead.
+ * @category Util
+ */
+export const trim = mTrim;
+
+/**
+ * Join truthy values with a separator.
+ *
+ * Falsy values are skipped. The separator is placed before each kept value,
+ * and the first separator is then removed.
+ *
+ * Usage:
+ *
+ * ```javascript
+ * import { join } from "mazey";
+ *
+ * const ret = join(" - ", 123, 456);
+ * console.log(ret);
+ * ```
+ *
+ * Output:
+ *
+ * ```text
+ * 123 - 456
+ * ```
+ *
+ * @param joinStr Separator inserted before each kept value.
+ * @param rest Values to join. Falsy values are skipped.
+ * @returns The joined string, or an empty string when nothing is kept.
+ * @deprecated Retained for compatibility with Mazey 1.4.39.
+ * @category Util
+ */
+export function join(joinStr: string, ...rest: unknown[]): string {
+  let ret = "";
+  const len = joinStr.length;
+  for (const value of rest) {
+    if (value) {
+      ret += `${joinStr}${value}`;
+    }
+  }
+  if (ret) {
+    ret = ret.substring(len);
+  }
+  return ret;
+}
+
+/**
+ * Return a replacement when a value is missing.
+ *
+ * A falsy value, including `null`, `undefined`, `0`, and `false`, returns
+ * `replaceStr` when that argument is truthy, otherwise `——`. Any other value
+ * is returned unchanged. A thrown coercion returns `——`.
+ *
+ * Usage:
+ *
+ * ```javascript
+ * import { compatibleExist } from "mazey";
+ *
+ * const ret1 = compatibleExist("");
+ * const ret2 = compatibleExist("", "N.A.");
+ * const ret3 = compatibleExist("Mazey", "N.A.");
+ * console.log(ret1, ret2, ret3);
+ * ```
+ *
+ * Output:
+ *
+ * ```text
+ * —— N.A. Mazey
+ * ```
+ *
+ * @param instance Value returned when it is truthy.
+ * @param replaceStr Replacement used when `instance` is falsy.
+ * @returns The original value, the replacement, or `——`.
+ * @deprecated Retained for compatibility with Mazey 1.4.39.
+ * @category Util
+ */
+export function compatibleExist<T>(instance: T, replaceStr?: string): T | string {
+  try {
+    return instance || replaceStr || "——";
+  } catch {
+    return "——";
+  }
+}
+
+/**
  * Check whether it is a valid JSON string.
  *
  * Usage:
