@@ -897,7 +897,8 @@ export function extractElementText(
  * Render rows into a table body.
  *
  * `null` cell values become `N.A.`. An empty data array renders one cell
- * containing `No data`. The cell text is written as HTML.
+ * containing `No data`. Cell values are inserted as text. Pass
+ * `{ trustedHtml: true }` to insert a cell value as HTML.
  *
  * Usage:
  *
@@ -912,27 +913,44 @@ export function extractElementText(
  * @param tbID Table element ID. The function fills `#tbID tbody`.
  * @param data Row objects. An empty array renders the empty-state row.
  * @param property Property names, in column order.
+ * @param options.trustedHtml When `true`, cell values are inserted as HTML.
  * @deprecated Retained for compatibility with Mazey 1.4.39.
  * @category DOM
  */
-export function renderTable(tbID: string | null = null, data: Array<Record<string, unknown>> = [], property: string[] = []): void {
-  const tbody = document.querySelector(`#${tbID} tbody`);
-  const displayCell = (value: unknown): unknown => value === null ? "N.A." : value;
-  let content = "";
-  (tbody as HTMLElement).innerHTML = "";
+export function renderTable(
+  tbID: string | null = null,
+  data: Array<Record<string, unknown>> = [],
+  property: string[] = [],
+  options: { trustedHtml?: boolean } = {},
+): void {
+  const tbody = document.querySelector(`#${tbID} tbody`) as HTMLElement;
+  const trustedHtml = options?.trustedHtml === true;
+  const formatCell = (value: unknown): string => value === null ? "N.A." : `${value}`;
+  tbody.replaceChildren();
   if (!data.length) {
-    content = `<tr><td colspan="${property.length}">No data</td></tr>`;
-  } else {
-    for (let i = 0; i < data.length; i++) {
-      const item = data[i];
-      content += "<tr>";
-      for (let column = 0; column < property.length; column++) {
-        content += `<td>${displayCell(item[property[column]])}</td>`;
-      }
-      content += "</tr>";
-    }
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = property.length;
+    cell.textContent = "No data";
+    row.appendChild(cell);
+    tbody.appendChild(row);
+    return;
   }
-  (tbody as HTMLElement).innerHTML = content;
+  for (let i = 0; i < data.length; i++) {
+    const item = data[i];
+    const row = document.createElement("tr");
+    for (let column = 0; column < property.length; column++) {
+      const cell = document.createElement("td");
+      const text = formatCell(item[property[column]]);
+      if (trustedHtml) {
+        cell.innerHTML = text;
+      } else {
+        cell.textContent = text;
+      }
+      row.appendChild(cell);
+    }
+    tbody.appendChild(row);
+  }
 }
 
 /**
@@ -965,12 +983,57 @@ export function resetForm(...names: string[]): void {
   }
 }
 
+const pendingScrollBarUpdates = new Map<string, ReturnType<typeof setTimeout>>();
+
+function cancelPendingScrollBarUpdate(containerClassName: string): void {
+  const pendingUpdate = pendingScrollBarUpdates.get(containerClassName);
+  if (pendingUpdate === undefined) {
+    return;
+  }
+  clearTimeout(pendingUpdate);
+  pendingScrollBarUpdates.delete(containerClassName);
+}
+
+function queryOptionalClass(className: string): Element | null {
+  if (!className) {
+    return null;
+  }
+  return document.querySelector(`.${className}`);
+}
+
+function scrollBarStyleId(containerClassName: string, part: "hide" | "init" | "top" | "bottom"): string {
+  return `mazey-scrollbar-${part}-${encodeURIComponent(containerClassName)}`;
+}
+
+/**
+ * Read the Y translation from a computed CSS transform.
+ *
+ * `none` and unrecognized values count as zero. A 2D matrix uses its sixth
+ * component, and a 3D matrix uses its fourteenth component.
+ */
+function readTransformTranslateY(transform: string): number {
+  if (transform === "none" || transform === "") {
+    return 0;
+  }
+  const isMatrix3d = transform.startsWith("matrix3d(");
+  const isMatrix = !isMatrix3d && transform.startsWith("matrix(");
+  if (!isMatrix3d && !isMatrix) {
+    return 0;
+  }
+  const values = transform.slice(transform.indexOf("(") + 1, -1).split(",");
+  const component = values[isMatrix3d ? 13 : 5];
+  const translateY = component === undefined ? Number.NaN : Number.parseFloat(component);
+  return Number.isFinite(translateY) ? translateY : 0;
+}
+
 /**
  * Draw a fixed scrollbar for an element positioned with `transform`.
  *
- * `action: "hide"` hides the bar immediately. Other calls inject the bar and,
- * after 25 milliseconds, place it from the element's translate Y and height.
+ * `action: "hide"` hides the bar immediately and cancels a pending placement
+ * for the same container. Other calls inject the bar and, after 25
+ * milliseconds, place it from the element's translate Y and height.
  * The function returns `true` before that delayed update finishes.
+ * Each container keeps its own style rules.
  *
  * Usage:
  *
@@ -996,7 +1059,7 @@ export function resetForm(...names: string[]): void {
  * @param options.action Pass `hide` to hide the scrollbar.
  * @param options.customStyle CSS declarations appended to the default bar rule.
  * @returns `true` after scheduling or hiding the bar.
- * @remarks Browser only. The delayed update reads `transform` as a CSS matrix.
+ * @remarks Browser only. A `none` transform counts as zero. `matrix` and `matrix3d` use their Y translation. Style IDs are derived from `containerClassName`.
  * @deprecated Retained for compatibility with Mazey 1.4.39.
  * @category DOM
  */
@@ -1017,10 +1080,12 @@ export function customScrollBarForTransformEle({
   action?: string;
   customStyle?: string;
 } = {}): boolean {
-  const barIsHideId = "bar-is-hide";
-  const barTopId = "bar-top";
-  const barBottomId = "bar-bottom";
+  const barIsHideId = scrollBarStyleId(containerClassName, "hide");
+  const barInitId = scrollBarStyleId(containerClassName, "init");
+  const barTopId = scrollBarStyleId(containerClassName, "top");
+  const barBottomId = scrollBarStyleId(containerClassName, "bottom");
   if (action === "hide") {
+    cancelPendingScrollBarUpdate(containerClassName);
     addInlineStyle({
       inlineStyle: `
         .${containerClassName}::after {
@@ -1031,7 +1096,12 @@ export function customScrollBarForTransformEle({
     });
     return true;
   }
-  setTimeout(() => {
+  cancelPendingScrollBarUpdate(containerClassName);
+  const pendingUpdate = setTimeout(() => {
+    if (pendingScrollBarUpdates.get(containerClassName) !== pendingUpdate) {
+      return;
+    }
+    pendingScrollBarUpdates.delete(containerClassName);
     addInlineStyle({
       inlineStyle: `
         .${containerClassName}::after {
@@ -1049,14 +1119,14 @@ export function customScrollBarForTransformEle({
           ${customStyle}
         }
       `,
-      id: "bar-init",
+      id: barInitId,
     });
-    const image = imgDom || document.querySelector(`.${imgClassName}`);
+    const image = imgDom || queryOptionalClass(imgClassName);
     if (!image) {
       console.warn("Need element's Dom instance.");
       return;
     }
-    const imageBox = imgBoxDom || document.querySelector(`.${imgBoxClassName}`);
+    const imageBox = imgBoxDom || queryOptionalClass(imgBoxClassName);
     if (!imageBox) {
       console.warn("Need element box's Dom instance.");
       return;
@@ -1073,7 +1143,7 @@ export function customScrollBarForTransformEle({
 
     function readTranslateY(): number {
       const translates = window.getComputedStyle(imageBox as Element, null).transform;
-      return parseFloat(translates.substring(6).split(",")[5] || "");
+      return readTransformTranslateY(translates);
     }
 
     function readContainerHeight(): number {
@@ -1148,5 +1218,6 @@ export function customScrollBarForTransformEle({
       });
     }
   }, 25);
+  pendingScrollBarUpdates.set(containerClassName, pendingUpdate);
   return true;
 }

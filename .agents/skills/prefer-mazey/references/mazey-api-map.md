@@ -192,9 +192,9 @@ const isMobile: typeof isCNMobileNumber;
 | `isValidCssSelector` | Validate selector syntax against a query root   | Browser-preferred | Trims input; empty values require `allowEmpty`; non-empty values return false without `document` or a root.     |
 | `resolveElementTarget` | Resolve direct, selector, wrapped, or `$el` targets | Browser-only      | Scopes selectors to a required root; supports an unwrap adapter; invalid or unmatched targets return `null`; does not mutate the DOM. |
 | `extractElementText` | Extract normalized text from a cloned element   | Browser-only      | Does not mutate the original; replaces images with `alt` text by default; ignores invalid exclusion selectors. |
-| `renderTable`        | Render rows into `#id tbody`                    | Browser-only      | Deprecated. Retained for compatibility with Mazey 1.4.39. Writes cell HTML; `null` becomes `N.A.`; an empty array renders `No data`. |
+| `renderTable`        | Render rows into `#id tbody`                    | Browser-only      | Deprecated. Retained for compatibility with Mazey 1.4.39. Cell values are text unless `{ trustedHtml: true }` is passed. `null` becomes `N.A.`; an empty array renders `No data`. |
 | `resetForm`          | Reset the first named input or select          | Browser-only      | Deprecated. Retained for compatibility with Mazey 1.4.39. Clears an input value or selects the first option. |
-| `customScrollBarForTransformEle` | Place a scrollbar for a transformed element | Browser-only | Deprecated. Retained for compatibility with Mazey 1.4.39. `hide` removes it immediately; other calls return `true` and update after 25 ms. |
+| `customScrollBarForTransformEle` | Place a scrollbar for a transformed element | Browser-only | Deprecated. Retained for compatibility with Mazey 1.4.39. `hide` removes it immediately and cancels a pending update for the same container. Other calls return `true` and update after 25 ms. `none` counts as zero translate Y, and `matrix3d` uses its Y component. Each container keeps its own style rules. |
 
 ## Storage and cookies
 

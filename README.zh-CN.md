@@ -1140,7 +1140,7 @@ a<br /><br />bc
 
 #### renderTable
 
-已弃用，仅为兼容 Mazey 1.4.39 而保留。把数据渲染到 `#tbID tbody`。单元格为 `null` 时显示 `N.A.`。数据为空时显示 `No data`。
+已弃用，仅为兼容 Mazey 1.4.39 而保留。把数据渲染到 `#tbID tbody`。单元格为 `null` 时显示 `N.A.`。数据为空时显示 `No data`。单元格内容按文本写入。传入 `{ trustedHtml: true }` 时，单元格内容按 HTML 写入。
 
 ```javascript
 renderTable("orders", [
@@ -1158,7 +1158,7 @@ resetForm("username", "city");
 
 #### customScrollBarForTransformEle
 
-已弃用，仅为兼容 Mazey 1.4.39 而保留。为使用 `transform` 定位的元素绘制滚动条。传入 `action: "hide"` 可以隐藏滚动条。
+已弃用，仅为兼容 Mazey 1.4.39 而保留。为使用 `transform` 定位的元素绘制滚动条。传入 `action: "hide"` 会立即隐藏滚动条，并取消同一容器尚未完成的定位。每个容器保留自己的样式规则。
 
 ```javascript
 customScrollBarForTransformEle({

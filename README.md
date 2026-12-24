@@ -1542,7 +1542,7 @@ a<br /><br />bc
 
 #### renderTable
 
-Deprecated. Retained for compatibility with Mazey 1.4.39. Render rows into `#tbID tbody`. A `null` cell becomes `N.A.`. An empty array renders `No data`.
+Deprecated. Retained for compatibility with Mazey 1.4.39. Render rows into `#tbID tbody`. A `null` cell becomes `N.A.`. An empty array renders `No data`. Cell values are inserted as text. Pass `{ trustedHtml: true }` to insert cell values as HTML.
 
 ```javascript
 renderTable("orders", [
@@ -1560,7 +1560,7 @@ resetForm("username", "city");
 
 #### customScrollBarForTransformEle
 
-Deprecated. Retained for compatibility with Mazey 1.4.39. Draw a scrollbar for an element positioned with `transform`. Pass `action: "hide"` to hide it.
+Deprecated. Retained for compatibility with Mazey 1.4.39. Draw a scrollbar for an element positioned with `transform`. Pass `action: "hide"` to hide it and cancel a pending placement for the same container. Each container keeps its own style rules.
 
 ```javascript
 customScrollBarForTransformEle({
