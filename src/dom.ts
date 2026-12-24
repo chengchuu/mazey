@@ -1120,8 +1120,8 @@ function readTransformTranslateY(transform: string): number {
  * The bar is `position: absolute` inside the container. A static container is
  * set to `position: relative`. Class names are escaped. Image and box lookups
  * stay inside the container, and supplied elements are used as given. A missing
- * container, image, or box logs a warning and skips placement. Each container
- * keeps its own style rules.
+ * container, image, or box logs a warning and skips placement. A zero-height
+ * image hides the bar. Each container keeps its own style rules.
  *
  * Usage:
  *
@@ -1242,6 +1242,14 @@ function placeScrollBar({
   }
   const boxToTop = readTransformTranslateY(window.getComputedStyle(imageBox, null).transform);
   const imageHeight = image.clientHeight;
+  const barIsHideId = scrollBarStyleId(containerClassName, "hide");
+  if (!(imageHeight > 0)) {
+    addInlineStyle({
+      inlineStyle: scrollBarRule(containerClassName, "display: none;"),
+      id: barIsHideId,
+    });
+    return;
+  }
   const containerHeight = container.clientHeight;
   let topDistance = boxToTop;
   if (topDistance >= 0) {
@@ -1253,7 +1261,6 @@ function placeScrollBar({
   if (bottomDistance <= 0) {
     bottomDistance = 0;
   }
-  const barIsHideId = scrollBarStyleId(containerClassName, "hide");
   if (!topDistance && !bottomDistance) {
     addInlineStyle({
       inlineStyle: scrollBarRule(containerClassName, "display: none;"),

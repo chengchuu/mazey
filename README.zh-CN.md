@@ -1158,7 +1158,7 @@ resetForm("username", "city");
 
 #### customScrollBarForTransformEle
 
-已弃用，仅为兼容 Mazey 1.4.39 而保留。为使用 `transform` 定位的元素绘制滚动条。传入 `action: "hide"` 会立即隐藏滚动条，并取消同一容器尚未完成的定位。同一容器在 25 ms 更新前再次调用时，沿用第一次的截止时间，并采用最新参数。滚动条定位在容器内部。每个容器保留自己的样式规则。
+已弃用，仅为兼容 Mazey 1.4.39 而保留。为使用 `transform` 定位的元素绘制滚动条。传入 `action: "hide"` 会立即隐藏滚动条，并取消同一容器尚未完成的定位。同一容器在 25 ms 更新前再次调用时，沿用第一次的截止时间，并采用最新参数。滚动条定位在容器内部。图片高度为 0 时隐藏滚动条。每个容器保留自己的样式规则。
 
 ```javascript
 customScrollBarForTransformEle({

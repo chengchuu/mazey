@@ -715,6 +715,42 @@ describe("customScrollBarForTransformEle", () => {
     window.getComputedStyle.mockRestore();
   });
 
+  it("hides the bar when the image height is zero", () => {
+    jest.useFakeTimers();
+    const stage = document.querySelector(".stage");
+    const frame = document.querySelector(".frame");
+    const photo = document.querySelector(".photo");
+    Object.defineProperty(stage, "clientHeight", { value: 200 });
+    Object.defineProperty(photo, "clientHeight", { configurable: true, value: 400 });
+    jest.spyOn(window, "getComputedStyle").mockImplementation(element => {
+      if (element === frame) {
+        return { transform: "matrix(1, 0, 0, 1, 0, -40)", position: "static" };
+      }
+      return { transform: "none", position: "static" };
+    });
+    const place = () => {
+      customScrollBarForTransformEle({
+        containerClassName: "stage",
+        imgBoxClassName: "frame",
+        imgClassName: "photo",
+      });
+      jest.advanceTimersByTime(25);
+    };
+
+    place();
+    expect(document.getElementById(scrollBarStyleId("stage", "hide")).innerHTML).toContain("display: block");
+
+    Object.defineProperty(photo, "clientHeight", { configurable: true, value: 0 });
+    place();
+
+    const hide = document.getElementById(scrollBarStyleId("stage", "hide")).innerHTML;
+    const top = document.getElementById(scrollBarStyleId("stage", "top")).innerHTML;
+    const bottom = document.getElementById(scrollBarStyleId("stage", "bottom")).innerHTML;
+    expect(hide).toContain("display: none");
+    expect(`${top} ${bottom}`).not.toMatch(/Infinity|NaN/);
+    window.getComputedStyle.mockRestore();
+  });
+
   it("warns when the container is missing or removed", () => {
     jest.useFakeTimers();
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});

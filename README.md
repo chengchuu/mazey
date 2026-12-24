@@ -1560,7 +1560,7 @@ resetForm("username", "city");
 
 #### customScrollBarForTransformEle
 
-Deprecated. Retained for compatibility with Mazey 1.4.39. Draw a scrollbar for an element positioned with `transform`. Pass `action: "hide"` to hide it and cancel a pending placement for the same container. Repeated calls before the 25 ms update keep that deadline and use the latest arguments. The bar is positioned inside the container. Each container keeps its own style rules.
+Deprecated. Retained for compatibility with Mazey 1.4.39. Draw a scrollbar for an element positioned with `transform`. Pass `action: "hide"` to hide it and cancel a pending placement for the same container. Repeated calls before the 25 ms update keep that deadline and use the latest arguments. The bar is positioned inside the container. A zero-height image hides the bar. Each container keeps its own style rules.
 
 ```javascript
 customScrollBarForTransformEle({
