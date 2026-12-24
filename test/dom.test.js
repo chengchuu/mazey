@@ -5,7 +5,7 @@
 import {
   genStyleString, getDomain, getBrowserInfo,
   setClass, setImgSizeBySrc, addClass,
-  newLine, hasClass, removeClass, addStyle, injectStyle,
+  newLine, hasClass, removeClass, addStyle, addInlineStyle, injectStyle,
   extractElementText, getPageMeta, hide, hideElements, isValidCssSelector,
   resolveElementTarget, show, showElements,
 } from "../lib/index.esm";
@@ -235,6 +235,13 @@ describe("injectStyle", () => {
 
   it("exposes addStyle as the same function", () => {
     expect(addStyle).toBe(injectStyle);
+  });
+
+  it("keeps addInlineStyle as an object-argument wrapper", () => {
+    const style = "body { background-color: orange; }";
+    expect(addInlineStyle({ inlineStyle: style, id: "legacy-style" })).toBe(true);
+    expect(document.getElementById("legacy-style")?.innerHTML).toBe(style);
+    expect(addInlineStyle()).toBe(false);
   });
 });
 

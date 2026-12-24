@@ -258,6 +258,25 @@ export function injectStyle(style: string, options: { id?: string } = { id: "" }
 export const addStyle = injectStyle;
 
 /**
+ * Deprecated object-argument wrapper for {@link injectStyle}.
+ *
+ * @deprecated Use `injectStyle` instead.
+ * @param options.inlineStyle CSS text to add to the document.
+ * @param options.id Optional `<style>` element ID.
+ * @returns Whether non-empty CSS text was added or updated.
+ * @category DOM
+ */
+export function addInlineStyle({
+  inlineStyle = "",
+  id = "",
+}: {
+  inlineStyle?: string;
+  id?: string;
+} = {}): boolean {
+  return injectStyle(inlineStyle, { id });
+}
+
+/**
  * Sets the width and height of all images on the page based on their `src` attribute.
  * The `src` attribute should contain `width` and/or `height` values in the format "width=100" or "height=100".
  * If jQuery is available, this function uses jQuery to select the images. Otherwise, it uses pure JavaScript.

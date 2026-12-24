@@ -18,7 +18,7 @@ import {
   getFileSize, formatByteSize, getCurrentVersion,
   genUniqueNumString, generateRndNum, genHashCode, sha256Hex,
   floatToPercent, floatFixed, throttle, debounce,
-  doFn, mNow, mTrim, removeHtml, truncateZHString,
+  doFn, mNow, mTrim, removeHtml, truncateZHString, friendlyInterval,
   convertKebabToCamel, convert10To26, zAxiosIsValidRes,
   unsanitize, sanitizeInput, unsanitizeInput, escapeHtmlAttribute,
   isFunction, isString, isBoolean, isNullish, isUdfOrNul, toJavaScriptGlobalName,
@@ -1119,6 +1119,14 @@ describe("getDateDifference", () => {
     expect(getFriendlyInterval(0, 90061000, { type: "text" })).toBe(
       getDateDifference(0, 90061000, { type: "text" })
     );
+  });
+
+  test("keeps friendlyInterval as an object-argument wrapper", () => {
+    expect(friendlyInterval({ start: 0, end: 90061000, type: "text" })).toBe(
+      getDateDifference(0, 90061000, { type: "text" })
+    );
+    expect(friendlyInterval({ start: 0, end: 86400000 })).toBe(1);
+    expect(friendlyInterval()).toBe(getDateDifference());
   });
 });
 

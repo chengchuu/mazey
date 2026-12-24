@@ -458,6 +458,8 @@ console.log(version);
 
 `YYYY-MM-DD HH:mm:ss` 格式的字符串按本地时间解析。其他日期字符串使用运行环境原生的 `Date` 解析器。需要跨环境稳定解析时，请使用时间戳，或使用包含明确时区的 ISO 8601 字符串。结束时间早于开始时间，或任一日期无效时，函数返回空字符串。
 
+`friendlyInterval({ start, end, type })` 仍作为弃用包装保留，并调用 `getDateDifference`。
+
 用法:
 
 ```javascript
@@ -691,6 +693,8 @@ _SCOPE_MY_LIBRARY
 
 从当前 Web URL 的查询字符串 (`location.search`) 中获取参数值。
 
+`getSearchQueryParam` 仍作为 `getQueryParam` 的弃用别名保留。
+
 用法:
 
 ```javascript
@@ -780,6 +784,8 @@ http://example.com:7890/test/thanks?id=1
 #### updateQueryParam
 
 更新输入 URL 中的查询参数值。
+
+`updateQueryStringParameter` 仍作为 `updateQueryParam` 的弃用别名保留。
 
 用法:
 
@@ -956,7 +962,7 @@ showElements(document.querySelector("#temporary-message"));
 
 在 `<head>` 中添加 `<style>` 元素。
 
-`addStyle` 是 `injectStyle` 的弃用兼容别名。
+`addStyle` 是 `injectStyle` 的弃用兼容别名。`addInlineStyle` 接受 `{ inlineStyle, id }`，并调用 `injectStyle`。
 
 用法:
 
@@ -1359,7 +1365,7 @@ true
 
 #### getBrowserInfo
 
-获取浏览器信息。
+获取浏览器信息。`getBrowserType` 仍作为弃用别名保留。
 
 用法:
 

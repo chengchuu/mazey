@@ -544,6 +544,14 @@ export function mTrim(str: string): string {
 }
 
 /**
+ * Deprecated alias of {@link mTrim}.
+ *
+ * @deprecated Use `mTrim` instead.
+ * @category Util
+ */
+export const trim = mTrim;
+
+/**
  * Check whether it is a valid JSON string.
  *
  * Usage:

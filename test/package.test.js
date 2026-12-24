@@ -223,6 +223,10 @@ describe("package API catalog", () => {
       convertCamelToUnder: "convertCamelToSnake",
       convertUnderToCamel: "convertSnakeToCamel",
       floatToPercent: "formatPercentage",
+      getBrowserType: "getBrowserInfo",
+      trim: "mTrim",
+      getSearchQueryParam: "getQueryParam",
+      updateQueryStringParameter: "updateQueryParam",
     };
     Object.entries(renames).forEach(([ legacy, canonical ]) => {
       expect(declarations).toContain(`declare function ${canonical}(`);
@@ -244,5 +248,10 @@ describe("package API catalog", () => {
       const comment = aliasDeclaration.slice(aliasDeclaration.lastIndexOf("/**"));
       expect(comment).toContain(`@deprecated Use \`${canonical}\` instead.`);
     });
+    expect(declarations).toContain("declare function friendlyInterval(");
+    expect(declarations).toContain("declare function addInlineStyle(");
+    expect(declarations).toContain("@deprecated Use `getDateDifference` instead.");
+    expect(mazey.friendlyInterval).toEqual(expect.any(Function));
+    expect(mazey.addInlineStyle).toEqual(expect.any(Function));
   });
 });

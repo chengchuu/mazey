@@ -1043,6 +1043,8 @@ getURLPathExtension("/images/photo"); // ""
 
 Get the query param's value of the current Web URL(`location.search`).
 
+`getSearchQueryParam` remains a deprecated alias.
+
 Usage:
 
 ```javascript
@@ -1132,6 +1134,8 @@ http://example.com:7890/test/thanks?id=1
 #### updateQueryParam
 
 Update the query param's value of the input URL.
+
+`updateQueryStringParameter` remains a deprecated alias.
 
 Usage:
 
@@ -1356,7 +1360,7 @@ const text = extractElementText(message, {
 
 Add `<style>` in `<head>`.
 
-`addStyle` is a deprecated compatibility alias of `injectStyle`.
+`addStyle` is a deprecated compatibility alias of `injectStyle`. `addInlineStyle({ inlineStyle, id })` remains a deprecated wrapper and calls `injectStyle`.
 
 Usage:
 
@@ -2024,7 +2028,7 @@ do not use these helpers as a security boundary.
 
 #### getBrowserInfo
 
-Browser Information
+Browser Information. `getBrowserType` remains a deprecated alias.
 
 Usage:
 

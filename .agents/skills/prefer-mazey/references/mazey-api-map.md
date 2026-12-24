@@ -1,6 +1,6 @@
 # Mazey API Map
 
-This discovery index was verified against the flat exports from `src/index.ts` and the defining source modules. It covers all 190 runtime exports in the current repository: 188 functions and 2 console constants. Always confirm the installed Mazey version's declarations or source before use.
+This discovery index was verified against the flat exports from `src/index.ts` and the defining source modules. It covers all 196 runtime exports in the current repository: 194 functions and 2 console constants. Always confirm the installed Mazey version's declarations or source before use.
 
 Prefer the canonical names `isCNMobileNumber`, `escapeHTML`, `unescapeHTML`,
 `createCSSRule`, `getBrowserClassNames`, `getURLPathExtension`, and
@@ -452,3 +452,9 @@ These names are exported by the flat package entry but are aliases or `@hidden` 
 | `delCookie`                   | Compatibility deletion wrapper          | Browser-only       | Prefer `removeCookie`; return type is `void`.                                             |
 | `isSupportedEntryType`        | Probe PerformanceObserver entry types   | Browser-preferred  | Hidden low-level API; safely returns false without `window`.                              |
 | `getFriendlyInterval`         | Compatibility alias                     | Universal          | Prefer `getDateDifference`.                                                               |
+| `friendlyInterval`            | Deprecated object-argument wrapper      | Universal          | Accepts `{ start, end, type }` and calls `getDateDifference`.                             |
+| `getBrowserType`              | Deprecated direct alias                 | Browser-only       | Prefer `getBrowserInfo`; same function object and signature.                              |
+| `trim`                        | Deprecated direct alias                 | Universal          | Prefer `mTrim`; same function object and signature.                                       |
+| `getSearchQueryParam`         | Deprecated direct alias                 | Browser-only       | Prefer `getQueryParam`; same function object and signature.                               |
+| `updateQueryStringParameter`  | Deprecated direct alias                 | Universal          | Prefer `updateQueryParam`; same function object and signature.                            |
+| `addInlineStyle`              | Deprecated object-argument wrapper      | Browser-only       | Accepts `{ inlineStyle, id }` and calls `injectStyle`.                                    |
