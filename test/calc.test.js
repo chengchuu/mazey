@@ -47,6 +47,28 @@ describe("calcContainImageSizeAndPosition", () => {
       wPer: 2,
     });
   });
+
+  test("returns finite zeros when a dimension cannot be scaled", () => {
+    const zeros = {
+      targetImageWidth: 0,
+      targetImageHeight: 0,
+      top: 0,
+      wPer: 0,
+    };
+    expect(calcContainImageSizeAndPosition()).toEqual(zeros);
+    expect(calcContainImageSizeAndPosition({
+      oriImageWidth: 0,
+      oriImageHeight: 300,
+      viewportWidth: 375,
+      viewportHeight: 812,
+    })).toEqual(zeros);
+    expect(calcContainImageSizeAndPosition({
+      oriImageWidth: Number.POSITIVE_INFINITY,
+      oriImageHeight: 300,
+      viewportWidth: 375,
+      viewportHeight: 812,
+    })).toEqual(zeros);
+  });
 });
 
 describe("calculateAspectRatio", () => {

@@ -260,6 +260,8 @@ describe("package API catalog", () => {
       const comment = declarations.slice(declarations.lastIndexOf("/**", declaration), declaration);
       expect(comment).toContain("@deprecated Retained for compatibility with Mazey 1.4.39.");
     });
+    expect(declarations).toContain("declare function compatibleExist<T>(instance: T, replaceStr?: string): T | string;");
+    expect(declarations).toContain("declare function renderTable<Row extends object>(");
     expect(declarations).toContain("declare function friendlyInterval(");
     expect(declarations).toContain("declare function addInlineStyle(");
     expect(declarations).toContain("@deprecated Use `getDateDifference` instead.");

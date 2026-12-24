@@ -595,8 +595,9 @@ export function join(joinStr: string, ...rest: unknown[]): string {
 /**
  * Return a replacement when a value is missing.
  *
- * A falsy value returns `replaceStr` when that argument is truthy, otherwise
- * `——`. A thrown coercion returns `——`.
+ * A falsy value, including `null`, `undefined`, `0`, and `false`, returns
+ * `replaceStr` when that argument is truthy, otherwise `——`. Any other value
+ * is returned unchanged. A thrown coercion returns `——`.
  *
  * Usage:
  *
@@ -615,20 +616,18 @@ export function join(joinStr: string, ...rest: unknown[]): string {
  * —— N.A. Mazey
  * ```
  *
- * @param instance Value to display when it is truthy.
+ * @param instance Value returned when it is truthy.
  * @param replaceStr Replacement used when `instance` is falsy.
  * @returns The original value, the replacement, or `——`.
  * @deprecated Retained for compatibility with Mazey 1.4.39.
  * @category Util
  */
-export function compatibleExist(instance: string, replaceStr?: string): string {
-  let ret = "";
+export function compatibleExist<T>(instance: T, replaceStr?: string): T | string {
   try {
-    ret = instance || replaceStr || "——";
+    return instance || replaceStr || "——";
   } catch {
-    ret = "——";
+    return "——";
   }
-  return ret;
 }
 
 /**

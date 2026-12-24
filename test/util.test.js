@@ -136,6 +136,12 @@ test("compatibleExist: returns the value, replacement, or default dash", () => {
   expect(compatibleExist("")).toBe("——");
   expect(compatibleExist("", "N.A.")).toBe("N.A.");
   expect(compatibleExist("Mazey", "N.A.")).toBe("Mazey");
+  expect(compatibleExist(undefined)).toBe("——");
+  expect(compatibleExist(null, "N.A.")).toBe("N.A.");
+  expect(compatibleExist(0, "N.A.")).toBe("N.A.");
+  expect(compatibleExist(false, "N.A.")).toBe("N.A.");
+  expect(compatibleExist(2, "N.A.")).toBe(2);
+  expect(compatibleExist(true)).toBe(true);
 });
 
 test("mNow: Delegates to Date.now", () => {

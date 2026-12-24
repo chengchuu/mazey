@@ -710,7 +710,7 @@ console.log(ret);
 
 #### compatibleExist
 
-已弃用，仅为兼容 Mazey 1.4.39 而保留。值存在时返回原值。否则返回替换文本，未提供替换文本时返回 `——`。
+已弃用，仅为兼容 Mazey 1.4.39 而保留。值为真时按原类型返回，数字和布尔值也一样。`null`、`undefined`、`0` 和 `false` 等假值返回替换文本。未提供替换文本时返回 `——`。
 
 ```javascript
 console.log(compatibleExist(""));
@@ -1140,7 +1140,7 @@ a<br /><br />bc
 
 #### renderTable
 
-已弃用，仅为兼容 Mazey 1.4.39 而保留。把数据渲染到 `#tbID tbody`。单元格为 `null` 时显示 `N.A.`。数据为空时显示 `No data`。单元格内容按文本写入。传入 `{ trustedHtml: true }` 时，单元格内容按 HTML 写入。
+已弃用，仅为兼容 Mazey 1.4.39 而保留，单元格写入方式有一处变化。Mazey 1.4.39 把单元格内容按 HTML 写入。当前调用把单元格内容按文本写入。可信标记需要写入 HTML 时，传入 `{ trustedHtml: true }`。单元格为 `null` 时显示 `N.A.`。数据为空时显示 `No data`。
 
 ```javascript
 renderTable("orders", [
@@ -1150,7 +1150,7 @@ renderTable("orders", [
 
 #### resetForm
 
-已弃用，仅为兼容 Mazey 1.4.39 而保留。按 `name` 重置找到的第一个控件。输入框会被清空，下拉框会选中第一项。
+已弃用，仅为兼容 Mazey 1.4.39 而保留。按 `name` 重置找到的第一个控件。输入框会被清空。下拉框有选项时会选中第一项。找不到控件时跳过该名称。下拉框没有选项时保持不变。
 
 ```javascript
 resetForm("username", "city");
@@ -1158,7 +1158,7 @@ resetForm("username", "city");
 
 #### customScrollBarForTransformEle
 
-已弃用，仅为兼容 Mazey 1.4.39 而保留。为使用 `transform` 定位的元素绘制滚动条。传入 `action: "hide"` 会立即隐藏滚动条，并取消同一容器尚未完成的定位。每个容器保留自己的样式规则。
+已弃用，仅为兼容 Mazey 1.4.39 而保留。为使用 `transform` 定位的元素绘制滚动条。传入 `action: "hide"` 会立即隐藏滚动条，并取消同一容器尚未完成的定位。同一容器在 25 ms 更新前再次调用时，沿用第一次的截止时间，并采用最新参数。滚动条定位在容器内部。每个容器保留自己的样式规则。
 
 ```javascript
 customScrollBarForTransformEle({
@@ -1330,7 +1330,7 @@ console.log(ret);
 
 #### calcContainImageSizeAndPosition
 
-已弃用，仅为兼容 Mazey 1.4.39 而保留。按视口宽度适配图片。缩放后的高度更短时，图片垂直居中。更高时，图片从顶部开始排列。
+已弃用，仅为兼容 Mazey 1.4.39 而保留。按视口宽度适配图片。缩放后的高度更短时，图片垂直居中。更高时，图片从顶部开始排列。原始宽度不是正数，或任一尺寸不是有限数时，宽度、高度、`top` 和 `wPer` 都返回 0。
 
 ```javascript
 const ret = calcContainImageSizeAndPosition({

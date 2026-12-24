@@ -897,8 +897,11 @@ export function extractElementText(
  * Render rows into a table body.
  *
  * `null` cell values become `N.A.`. An empty data array renders one cell
- * containing `No data`. Cell values are inserted as text. Pass
- * `{ trustedHtml: true }` to insert a cell value as HTML.
+ * containing `No data`.
+ *
+ * Mazey 1.4.39 inserted cell values as HTML. This function inserts them as
+ * text, so markup is visible instead of rendered. Pass `{ trustedHtml: true }`
+ * to insert trusted markup as HTML.
  *
  * Usage:
  *
@@ -910,22 +913,30 @@ export function extractElementText(
  * ], [ "name", "count" ]);
  * ```
  *
- * @param tbID Table element ID. The function fills `#tbID tbody`.
- * @param data Row objects. An empty array renders the empty-state row.
+ * @param tbID Table element ID. The function fills that element's `tbody`.
+ * @param data Row objects, including interface values without an index signature. An empty array renders the empty-state row.
  * @param property Property names, in column order.
- * @param options.trustedHtml When `true`, cell values are inserted as HTML.
- * @deprecated Retained for compatibility with Mazey 1.4.39.
+ * @param options.trustedHtml When `true`, trusted cell markup is inserted as HTML.
+ * @deprecated Retained for compatibility with Mazey 1.4.39. Cell values are text unless `trustedHtml` is set.
  * @category DOM
  */
-export function renderTable(
+export function renderTable<Row extends object>(
   tbID: string | null = null,
-  data: Array<Record<string, unknown>> = [],
-  property: string[] = [],
+  data: readonly Row[] = [] as readonly Row[],
+  property: readonly string[] = [],
   options: { trustedHtml?: boolean } = {},
 ): void {
-  const tbody = document.querySelector(`#${tbID} tbody`) as HTMLElement;
-  const trustedHtml = options?.trustedHtml === true;
+  if (!tbID) {
+    return;
+  }
+  const table = document.getElementById(tbID);
+  const tbody = table?.querySelector("tbody");
+  if (!(tbody instanceof HTMLElement)) {
+    return;
+  }
+  const trustedHtml = options.trustedHtml === true;
   const formatCell = (value: unknown): string => value === null ? "N.A." : `${value}`;
+  const readCell = (row: Row, key: string): unknown => (row as Record<string, unknown>)[key];
   tbody.replaceChildren();
   if (!data.length) {
     const row = document.createElement("tr");
@@ -941,7 +952,7 @@ export function renderTable(
     const row = document.createElement("tr");
     for (let column = 0; column < property.length; column++) {
       const cell = document.createElement("td");
-      const text = formatCell(item[property[column]]);
+      const text = formatCell(readCell(item, property[column]));
       if (trustedHtml) {
         cell.innerHTML = text;
       } else {
@@ -956,8 +967,9 @@ export function renderTable(
 /**
  * Clear the first form control found for each name.
  *
- * An `input` is set to an empty string. A `select` selects its first option.
- * Other tags are left unchanged.
+ * An `input` is set to an empty string. A `select` selects its first option
+ * when that option exists. A missing control is skipped, and later names are
+ * still reset. Other tags are left unchanged.
  *
  * Usage:
  *
@@ -974,31 +986,102 @@ export function renderTable(
 export function resetForm(...names: string[]): void {
   for (let i = 0; i < names.length; i++) {
     const control = document.getElementsByName(names[i])[0];
+    if (!(control instanceof HTMLElement)) {
+      continue;
+    }
     const tagName = control.tagName.toLowerCase();
     if (tagName === "input") {
       (control as HTMLInputElement).value = "";
-    } else if (tagName === "select") {
+    } else if (tagName === "select" && (control as HTMLSelectElement).options[0]) {
       (control as HTMLSelectElement).options[0].selected = true;
     }
   }
 }
 
-const pendingScrollBarUpdates = new Map<string, ReturnType<typeof setTimeout>>();
+interface ScrollBarRequest {
+  containerClassName: string;
+  imgBoxClassName: string;
+  imgBoxDom: Element | null;
+  imgClassName: string;
+  imgDom: Element | null;
+  customStyle: string;
+}
+
+interface PendingScrollBarUpdate {
+  timeoutId: ReturnType<typeof setTimeout>;
+  request: ScrollBarRequest;
+}
+
+const pendingScrollBarUpdates = new Map<string, PendingScrollBarUpdate>();
 
 function cancelPendingScrollBarUpdate(containerClassName: string): void {
   const pendingUpdate = pendingScrollBarUpdates.get(containerClassName);
   if (pendingUpdate === undefined) {
     return;
   }
-  clearTimeout(pendingUpdate);
+  clearTimeout(pendingUpdate.timeoutId);
   pendingScrollBarUpdates.delete(containerClassName);
 }
 
-function queryOptionalClass(className: string): Element | null {
+/**
+ * Serialize a class name with the CSS identifier escape rules.
+ *
+ * A local serializer keeps selectors valid when `CSS.escape` is unavailable.
+ */
+function escapeCssIdentifier(value: string): string {
+  let result = "";
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value.charAt(index);
+    const code = character.charCodeAt(0);
+    if (code === 0) {
+      result += "\uFFFD";
+      continue;
+    }
+    const isDigit = code >= 0x30 && code <= 0x39;
+    const isHexControl = (code >= 0x1 && code <= 0x1F) || code === 0x7F;
+    const isSecondDigit = index === 1 && isDigit && value.charAt(0) === "-";
+    if (isHexControl || (index === 0 && isDigit) || isSecondDigit) {
+      result += `\\${code.toString(16)} `;
+      continue;
+    }
+    if (index === 0 && value.length === 1 && character === "-") {
+      result += `\\${character}`;
+      continue;
+    }
+    const isNameCharacter = code >= 0x80
+      || character === "-"
+      || character === "_"
+      || isDigit
+      || (code >= 0x41 && code <= 0x5A)
+      || (code >= 0x61 && code <= 0x7A);
+    result += isNameCharacter ? character : `\\${character}`;
+  }
+  return result;
+}
+
+function escapedClassSelector(className: string): string {
+  return `.${escapeCssIdentifier(className)}`;
+}
+
+function queryOptionalClass(className: string, root: ParentNode = document): Element | null {
   if (!className) {
     return null;
   }
-  return document.querySelector(`.${className}`);
+  return root.querySelector(escapedClassSelector(className));
+}
+
+function scrollBarRule(containerClassName: string, declarations: string): string {
+  return `
+    ${escapedClassSelector(containerClassName)}::after {
+      ${declarations}
+    }
+  `;
+}
+
+function positionScrollBarContainer(container: HTMLElement): void {
+  if (window.getComputedStyle(container).position === "static") {
+    container.style.position = "relative";
+  }
 }
 
 function scrollBarStyleId(containerClassName: string, part: "hide" | "init" | "top" | "bottom"): string {
@@ -1027,13 +1110,18 @@ function readTransformTranslateY(transform: string): number {
 }
 
 /**
- * Draw a fixed scrollbar for an element positioned with `transform`.
+ * Draw a scrollbar for an element positioned with `transform`.
  *
  * `action: "hide"` hides the bar immediately and cancels a pending placement
- * for the same container. Other calls inject the bar and, after 25
- * milliseconds, place it from the element's translate Y and height.
- * The function returns `true` before that delayed update finishes.
- * Each container keeps its own style rules.
+ * for the same container. Other calls return `true` and place the bar after
+ * 25 milliseconds. Another call for that container before the deadline keeps
+ * the same deadline and uses the latest arguments.
+ *
+ * The bar is `position: absolute` inside the container. A static container is
+ * set to `position: relative`. Class names are escaped. Image and box lookups
+ * stay inside the container, and supplied elements are used as given. A missing
+ * container, image, or box logs a warning and skips placement. Each container
+ * keeps its own style rules.
  *
  * Usage:
  *
@@ -1053,13 +1141,13 @@ function readTransformTranslateY(transform: string): number {
  *
  * @param options.containerClassName Class of the transformed element's container.
  * @param options.imgBoxClassName Class of the transformed box.
- * @param options.imgBoxDom Transformed box element. Used before the class lookup.
- * @param options.imgClassName Class of the image.
- * @param options.imgDom Image element. Used before the class lookup.
+ * @param options.imgBoxDom Transformed box element. Used before the scoped class lookup.
+ * @param options.imgClassName Class of the image. The lookup stays inside the container.
+ * @param options.imgDom Image element. Used before the scoped class lookup.
  * @param options.action Pass `hide` to hide the scrollbar.
  * @param options.customStyle CSS declarations appended to the default bar rule.
  * @returns `true` after scheduling or hiding the bar.
- * @remarks Browser only. A `none` transform counts as zero. `matrix` and `matrix3d` use their Y translation. Style IDs are derived from `containerClassName`.
+ * @remarks Browser only. A `none` transform counts as zero. `matrix` and `matrix3d` use their Y translation. Style IDs are derived from `containerClassName`. Repeated calls reuse the pending 25 ms deadline.
  * @deprecated Retained for compatibility with Mazey 1.4.39.
  * @category DOM
  */
@@ -1080,144 +1168,109 @@ export function customScrollBarForTransformEle({
   action?: string;
   customStyle?: string;
 } = {}): boolean {
-  const barIsHideId = scrollBarStyleId(containerClassName, "hide");
-  const barInitId = scrollBarStyleId(containerClassName, "init");
-  const barTopId = scrollBarStyleId(containerClassName, "top");
-  const barBottomId = scrollBarStyleId(containerClassName, "bottom");
   if (action === "hide") {
     cancelPendingScrollBarUpdate(containerClassName);
     addInlineStyle({
-      inlineStyle: `
-        .${containerClassName}::after {
-          display: none;
-        }
-      `,
-      id: barIsHideId,
+      inlineStyle: scrollBarRule(containerClassName, "display: none;"),
+      id: scrollBarStyleId(containerClassName, "hide"),
     });
     return true;
   }
-  cancelPendingScrollBarUpdate(containerClassName);
-  const pendingUpdate = setTimeout(() => {
-    if (pendingScrollBarUpdates.get(containerClassName) !== pendingUpdate) {
+  const request: ScrollBarRequest = {
+    containerClassName,
+    imgBoxClassName,
+    imgBoxDom,
+    imgClassName,
+    imgDom,
+    customStyle,
+  };
+  const pendingUpdate = pendingScrollBarUpdates.get(containerClassName);
+  if (pendingUpdate) {
+    pendingUpdate.request = request;
+    return true;
+  }
+  const timeoutId = setTimeout(() => {
+    const current = pendingScrollBarUpdates.get(containerClassName);
+    if (current?.timeoutId !== timeoutId) {
       return;
     }
     pendingScrollBarUpdates.delete(containerClassName);
-    addInlineStyle({
-      inlineStyle: `
-        .${containerClassName}::after {
-          content: ' ';
-          position: fixed;
-          top: 0;
-          right: 2px;
-          min-height: 0vh;
-          max-height: 100vh;
-          width: 6px;
-          border-radius: 3px;
-          box-shadow: inset 0 0 6px rgba(0,0,0,.3);
-          -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,.3);
-          background-color: rgb(109, 108, 109);
-          ${customStyle}
-        }
-      `,
-      id: barInitId,
-    });
-    const image = imgDom || queryOptionalClass(imgClassName);
-    if (!image) {
-      console.warn("Need element's Dom instance.");
-      return;
-    }
-    const imageBox = imgBoxDom || queryOptionalClass(imgBoxClassName);
-    if (!imageBox) {
-      console.warn("Need element box's Dom instance.");
-      return;
-    }
-    const boxToTop = readTranslateY();
-    const imageHeight = image.clientHeight;
-    const windowHeight = readContainerHeight();
-    const topOverflow = readTopOverflow();
-    const bottomOverflow = readBottomOverflow();
-    if (!hideBarWhenVisible()) {
-      setBarTop();
-      setBarBottom();
-    }
-
-    function readTranslateY(): number {
-      const translates = window.getComputedStyle(imageBox as Element, null).transform;
-      return readTransformTranslateY(translates);
-    }
-
-    function readContainerHeight(): number {
-      return (document.querySelector(`.${containerClassName}`) as HTMLElement).clientHeight;
-    }
-
-    function readTopOverflow(): { box2To: number; per: string } {
-      let box2To = boxToTop;
-      if (box2To >= 0) {
-        box2To = 0;
-      }
-      box2To = Math.abs(box2To);
-      return {
-        box2To,
-        per: formatPercentage(box2To / imageHeight, 2),
-      };
-    }
-
-    function readBottomOverflow(): { box2ToBottom: number; per: string } {
-      const remindImageHeight = windowHeight - boxToTop;
-      let box2ToBottom = imageHeight - remindImageHeight;
-      if (box2ToBottom <= 0) {
-        box2ToBottom = 0;
-      }
-      return {
-        box2ToBottom,
-        per: formatPercentage(box2ToBottom / imageHeight, 2),
-      };
-    }
-
-    function hideBarWhenVisible(): boolean {
-      if (!topOverflow.box2To && !bottomOverflow.box2ToBottom) {
-        return addInlineStyle({
-          inlineStyle: `
-            .${containerClassName}::after {
-              display: none;
-            }
-          `,
-          id: barIsHideId,
-        });
-      }
-      addInlineStyle({
-        inlineStyle: `
-          .${containerClassName}::after {
-            display: block;
-          }
-        `,
-        id: barIsHideId,
-      });
-      return false;
-    }
-
-    function setBarTop(): boolean {
-      return addInlineStyle({
-        inlineStyle: `
-          .${containerClassName}::after {
-            top: ${topOverflow.per};
-          }
-        `,
-        id: barTopId,
-      });
-    }
-
-    function setBarBottom(): boolean {
-      return addInlineStyle({
-        inlineStyle: `
-          .${containerClassName}::after {
-            bottom: ${bottomOverflow.per};
-          }
-        `,
-        id: barBottomId,
-      });
-    }
+    placeScrollBar(current.request);
   }, 25);
-  pendingScrollBarUpdates.set(containerClassName, pendingUpdate);
+  pendingScrollBarUpdates.set(containerClassName, { timeoutId, request });
   return true;
+}
+
+function placeScrollBar({
+  containerClassName,
+  imgBoxClassName,
+  imgBoxDom,
+  imgClassName,
+  imgDom,
+  customStyle,
+}: ScrollBarRequest): void {
+  const container = queryOptionalClass(containerClassName);
+  if (!(container instanceof HTMLElement)) {
+    console.warn("Need container's Dom instance.");
+    return;
+  }
+  positionScrollBarContainer(container);
+  addInlineStyle({
+    inlineStyle: scrollBarRule(containerClassName, `
+      content: ' ';
+      position: absolute;
+      top: 0;
+      right: 2px;
+      width: 6px;
+      border-radius: 3px;
+      box-shadow: inset 0 0 6px rgba(0,0,0,.3);
+      -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,.3);
+      background-color: rgb(109, 108, 109);
+      ${customStyle}
+    `),
+    id: scrollBarStyleId(containerClassName, "init"),
+  });
+  const image = imgDom || queryOptionalClass(imgClassName, container);
+  if (!image) {
+    console.warn("Need element's Dom instance.");
+    return;
+  }
+  const imageBox = imgBoxDom || queryOptionalClass(imgBoxClassName, container);
+  if (!imageBox) {
+    console.warn("Need element box's Dom instance.");
+    return;
+  }
+  const boxToTop = readTransformTranslateY(window.getComputedStyle(imageBox, null).transform);
+  const imageHeight = image.clientHeight;
+  const containerHeight = container.clientHeight;
+  let topDistance = boxToTop;
+  if (topDistance >= 0) {
+    topDistance = 0;
+  }
+  topDistance = Math.abs(topDistance);
+  const visibleHeight = containerHeight - boxToTop;
+  let bottomDistance = imageHeight - visibleHeight;
+  if (bottomDistance <= 0) {
+    bottomDistance = 0;
+  }
+  const barIsHideId = scrollBarStyleId(containerClassName, "hide");
+  if (!topDistance && !bottomDistance) {
+    addInlineStyle({
+      inlineStyle: scrollBarRule(containerClassName, "display: none;"),
+      id: barIsHideId,
+    });
+    return;
+  }
+  addInlineStyle({
+    inlineStyle: scrollBarRule(containerClassName, "display: block;"),
+    id: barIsHideId,
+  });
+  addInlineStyle({
+    inlineStyle: scrollBarRule(containerClassName, `top: ${formatPercentage(topDistance / imageHeight, 2)};`),
+    id: scrollBarStyleId(containerClassName, "top"),
+  });
+  addInlineStyle({
+    inlineStyle: scrollBarRule(containerClassName, `bottom: ${formatPercentage(bottomDistance / imageHeight, 2)};`),
+    id: scrollBarStyleId(containerClassName, "bottom"),
+  });
 }

@@ -139,7 +139,7 @@ const isMobile: typeof isCNMobileNumber;
 | `toJavaScriptGlobalName` | Convert text to an uppercase ASCII identifier | Universal | Replaces invalid identifier characters with `_`, preserves `$`/`_`, and prefixes leading digits. |
 | `convertToHtmlBreaks` | Replace line breaks with `<br />`             | Universal | Returns empty for falsy input; does not escape HTML.                    |
 | `join`                | Join truthy values with a separator           | Universal | Deprecated. Retained for compatibility with Mazey 1.4.39. Skips falsy values and removes the first inserted separator. |
-| `compatibleExist`     | Replace a missing value                       | Universal | Deprecated. Retained for compatibility with Mazey 1.4.39. Falsy input returns the replacement or `——`. |
+| `compatibleExist`     | Replace a missing value                       | Universal | Deprecated. Retained for compatibility with Mazey 1.4.39. Falsy input, including null, undefined, 0, and false, returns the replacement or `——`. Other values keep their original type. |
 | `removeHTML`          | Strip HTML-like tags from text                | Universal | Regex-based, optional newline removal; not an HTML parser or sanitizer. |
 | `escapeHtmlAttribute` | Escape a quoted HTML attribute value          | Universal | Escapes `&`, `<`, `>`, and both quotes without escaping `/`; optionally preserves syntactically valid named and numeric references. |
 | `escapeHTML`       | Escape six HTML-sensitive characters          | Universal | Context-limited escaping, not a complete XSS sanitizer.                 |
@@ -192,9 +192,9 @@ const isMobile: typeof isCNMobileNumber;
 | `isValidCssSelector` | Validate selector syntax against a query root   | Browser-preferred | Trims input; empty values require `allowEmpty`; non-empty values return false without `document` or a root.     |
 | `resolveElementTarget` | Resolve direct, selector, wrapped, or `$el` targets | Browser-only      | Scopes selectors to a required root; supports an unwrap adapter; invalid or unmatched targets return `null`; does not mutate the DOM. |
 | `extractElementText` | Extract normalized text from a cloned element   | Browser-only      | Does not mutate the original; replaces images with `alt` text by default; ignores invalid exclusion selectors. |
-| `renderTable`        | Render rows into `#id tbody`                    | Browser-only      | Deprecated. Retained for compatibility with Mazey 1.4.39. Cell values are text unless `{ trustedHtml: true }` is passed. `null` becomes `N.A.`; an empty array renders `No data`. |
-| `resetForm`          | Reset the first named input or select          | Browser-only      | Deprecated. Retained for compatibility with Mazey 1.4.39. Clears an input value or selects the first option. |
-| `customScrollBarForTransformEle` | Place a scrollbar for a transformed element | Browser-only | Deprecated. Retained for compatibility with Mazey 1.4.39. `hide` removes it immediately and cancels a pending update for the same container. Other calls return `true` and update after 25 ms. `none` counts as zero translate Y, and `matrix3d` uses its Y component. Each container keeps its own style rules. |
+| `renderTable`        | Render rows into `#id tbody`                    | Browser-only      | Deprecated. Retained for compatibility with Mazey 1.4.39. Cell values are text. Mazey 1.4.39 inserted them as HTML; pass `{ trustedHtml: true }` for trusted markup. `null` becomes `N.A.`; an empty array renders `No data`. Interface rows are accepted. |
+| `resetForm`          | Reset the first named input or select          | Browser-only      | Deprecated. Retained for compatibility with Mazey 1.4.39. Clears an input value or selects the first option. Skips a missing control and leaves an empty select unchanged. |
+| `customScrollBarForTransformEle` | Place a scrollbar for a transformed element | Browser-only | Deprecated. Retained for compatibility with Mazey 1.4.39. `hide` removes it immediately and cancels a pending update for the same container. Other calls return `true`, keep an existing 25 ms deadline, and apply the latest arguments. The bar is absolutely positioned inside the container. Class names are escaped, and image and box lookups stay inside that container. `none` counts as zero translate Y, and `matrix3d` uses its Y component. |
 
 ## Storage and cookies
 
@@ -371,7 +371,7 @@ apply preferences to the DOM.
 | Function                | Purpose                                           | Runtime   | Notes                                                                                 |
 | ----------------------- | ------------------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
 | `calculateAspectRatio`  | Reduce media dimensions to an exact aspect ratio  | Universal | Accepts positive safe integers; returns lowercase `WxH`; throws for invalid dimensions. |
-| `calcContainImageSizeAndPosition` | Fit an image to a viewport width | Universal | Deprecated. Retained for compatibility with Mazey 1.4.39. Target width equals the viewport width; a shorter image is centered. |
+| `calcContainImageSizeAndPosition` | Fit an image to a viewport width | Universal | Deprecated. Retained for compatibility with Mazey 1.4.39. Target width equals the viewport width; a shorter image is centered. A non-positive original width or a non-finite dimension returns zeros. |
 | `calculateCAGR`         | Calculate an investment's annualized return       | Universal | Exact elapsed duration with a fixed 365-day year; throws for invalid dates, returns, or non-finite results. |
 | `longestComSubstring`   | Return longest common contiguous substring length | Universal | Dynamic programming with O(n\*m) time and memory; empty input returns 0.              |
 | `longestComSubsequence` | Return longest common subsequence length          | Universal | Dynamic programming with O(n\*m) time and memory; empty input returns 0.              |

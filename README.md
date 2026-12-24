@@ -1043,7 +1043,7 @@ Output:
 
 #### compatibleExist
 
-Deprecated. Retained for compatibility with Mazey 1.4.39. Return the value when it is truthy. Otherwise return the replacement, or `——`.
+Deprecated. Retained for compatibility with Mazey 1.4.39. Return the value when it is truthy, including numbers and booleans. Falsy values such as `null`, `undefined`, `0`, and `false` return the replacement, or `——`.
 
 ```javascript
 console.log(compatibleExist(""));
@@ -1542,7 +1542,7 @@ a<br /><br />bc
 
 #### renderTable
 
-Deprecated. Retained for compatibility with Mazey 1.4.39. Render rows into `#tbID tbody`. A `null` cell becomes `N.A.`. An empty array renders `No data`. Cell values are inserted as text. Pass `{ trustedHtml: true }` to insert cell values as HTML.
+Deprecated. Retained for compatibility with Mazey 1.4.39, with a cell-markup change. Mazey 1.4.39 inserted cell values as HTML. Current calls insert them as text. Pass `{ trustedHtml: true }` to insert trusted markup as HTML. A `null` cell becomes `N.A.`. An empty array renders `No data`.
 
 ```javascript
 renderTable("orders", [
@@ -1552,7 +1552,7 @@ renderTable("orders", [
 
 #### resetForm
 
-Deprecated. Retained for compatibility with Mazey 1.4.39. Clear the first control for each `name`. An input becomes an empty string, and a select returns to its first option.
+Deprecated. Retained for compatibility with Mazey 1.4.39. Clear the first control for each `name`. An input becomes an empty string, and a select with options returns to its first option. A missing control is skipped. An empty select is left unchanged.
 
 ```javascript
 resetForm("username", "city");
@@ -1560,7 +1560,7 @@ resetForm("username", "city");
 
 #### customScrollBarForTransformEle
 
-Deprecated. Retained for compatibility with Mazey 1.4.39. Draw a scrollbar for an element positioned with `transform`. Pass `action: "hide"` to hide it and cancel a pending placement for the same container. Each container keeps its own style rules.
+Deprecated. Retained for compatibility with Mazey 1.4.39. Draw a scrollbar for an element positioned with `transform`. Pass `action: "hide"` to hide it and cancel a pending placement for the same container. Repeated calls before the 25 ms update keep that deadline and use the latest arguments. The bar is positioned inside the container. Each container keeps its own style rules.
 
 ```javascript
 customScrollBarForTransformEle({
@@ -1732,7 +1732,7 @@ Output:
 
 #### calcContainImageSizeAndPosition
 
-Deprecated. Retained for compatibility with Mazey 1.4.39. Fit an image to the viewport width. Center it when the scaled height is shorter than the viewport. Start it at the top when the scaled height is taller.
+Deprecated. Retained for compatibility with Mazey 1.4.39. Fit an image to the viewport width. Center it when the scaled height is shorter than the viewport. Start it at the top when the scaled height is taller. A non-positive original width, or a non-finite dimension, returns zeros.
 
 ```javascript
 const ret = calcContainImageSizeAndPosition({
