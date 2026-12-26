@@ -544,7 +544,7 @@ export function mTrim(str: string): string {
 }
 
 /**
- * Deprecated alias of {@link mTrim}.
+ * Deprecated alias of `mTrim`.
  *
  * @deprecated Use `mTrim` instead.
  * @category Util
@@ -892,40 +892,42 @@ export function floatFixed(num: number | string, size = 0): string {
  * @category Util
  */
 export function throttle<T extends (...args: MazeyFnParams) => MazeyFnReturn>(func: T, wait: number, options: { leading?: boolean; trailing?: boolean } = {}): ThrottleFunc<T> {
-  options = Object.assign({}, options);
+  const { leading = true, trailing = true } = options;
+  if (!leading && !trailing) return () => null;
   let context: unknown | null = null;
   let args: Parameters<T> | null = null;
   let timeout: ReturnType<typeof setTimeout> | null = null;
-  let [ result, previous ] = [ null, 0 ];
-  const later = function(this: unknown) {
-    previous = options.leading === false ? 0 : Date.now();
+  let result: ReturnType<T> | null = null;
+  let previous: number | null = null;
+  const later = () => {
+    previous = leading ? Date.now() : null;
     timeout = null;
-    result = func.apply(this as T, args!);
+    result = func.apply(context as T, args!);
     if (!timeout) {
       context = args = null;
     }
   };
   return function(this: unknown, ...argRest: Parameters<T>) {
     const now = Date.now();
-    if (!previous && options.leading === false) {
+    if (previous === null && !leading) {
       previous = now;
     }
-    const remaining = wait - (now - previous);
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
-    context = this;
-    args = argRest;
-    if (remaining <= 0 || remaining > wait) {
+    const remaining = previous === null ? 0 : wait - (now - previous);
+    if ((remaining <= 0 || remaining > wait) && (leading || wait > 0)) {
       if (timeout) {
         clearTimeout(timeout);
         timeout = null;
       }
       previous = now;
-      result = func.apply(context as T, args!);
+      result = func.apply(this as T, argRest);
       if (!timeout) {
         context = args = null;
       }
-    } else if (!timeout && options.trailing !== false) {
-      timeout = setTimeout(later.bind(context), remaining);
+    } else if (trailing) {
+      // eslint-disable-next-line @typescript-eslint/no-this-alias
+      context = this;
+      args = argRest;
+      if (!timeout) timeout = setTimeout(later, remaining);
     }
     return result;
   };

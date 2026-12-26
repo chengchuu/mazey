@@ -21,6 +21,91 @@ function renderPwaControls() {
   `;
 }
 
+test.each([true, false])(
+  "intercepts installation only with a visible replacement control (button: %s)",
+  (hasButton) => {
+    renderPwaControls();
+    const button = document.querySelector("[data-pwa-install]");
+    if (!hasButton) button.remove();
+    const windowRef = Object.assign(new EventTarget(), {
+      matchMedia: () => Object.assign(new EventTarget(), { matches: false }),
+    });
+    const cleanup = initializeInstallExperience(
+      document,
+      windowRef,
+      navigator,
+      appName
+    );
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    windowRef.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(hasButton);
+    if (hasButton) expect(button.hidden).toBe(false);
+    cleanup();
+  }
+);
+
+test("iOS standalone mode still hides install help without a usable media query", () => {
+  renderPwaControls();
+  const windowRef = Object.assign(new EventTarget(), {
+    matchMedia() {
+      throw new Error("blocked");
+    },
+  });
+  const cleanup = initializeInstallExperience(
+    document,
+    windowRef,
+    { standalone: true },
+    appName
+  );
+  expect(document.querySelector("[data-pwa-install-help]").hidden).toBe(true);
+  cleanup();
+});
+
+test("a new install prompt is actionable after leaving standalone mode", () => {
+  renderPwaControls();
+  const media = Object.assign(new EventTarget(), { matches: true });
+  const windowRef = Object.assign(new EventTarget(), {
+    matchMedia: () => media,
+  });
+  const cleanup = initializeInstallExperience(
+    document,
+    windowRef,
+    navigator,
+    appName
+  );
+  const help = document.querySelector("[data-pwa-install-help]");
+  expect(help.hidden).toBe(true);
+  media.matches = false;
+  media.dispatchEvent(new Event("change"));
+  const event = new Event("beforeinstallprompt", { cancelable: true });
+  windowRef.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(true);
+  expect(
+    document.querySelector("[data-pwa-install]").closest("[hidden]")
+  ).toBeNull();
+  cleanup();
+});
+
+test("a blocked standalone flag does not abort install setup", () => {
+  renderPwaControls();
+  const windowRef = new EventTarget();
+  const navigatorRef = {
+    get standalone() {
+      throw new Error("blocked");
+    },
+  };
+  const cleanup = initializeInstallExperience(
+    document,
+    windowRef,
+    navigatorRef,
+    appName
+  );
+  const event = new Event("beforeinstallprompt", { cancelable: true });
+  windowRef.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(true);
+  cleanup();
+});
+
 test("install state changes use standard MediaQueryList listeners", () => {
   renderPwaControls();
   const media = {

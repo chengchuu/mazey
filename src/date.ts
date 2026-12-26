@@ -547,6 +547,7 @@ export function getFriendlyInterval(start: number | string | Date = 0, end: numb
  * Deprecated object-argument wrapper for {@link getDateDifference}.
  *
  * @deprecated Use `getDateDifference` instead.
+ * @param options Interval endpoints and output format.
  * @param options.start Start date or timestamp.
  * @param options.end End date or timestamp.
  * @param options.type Formatting type. Use `d` for whole days or `text` for an English duration.
@@ -768,10 +769,11 @@ export function isThisWeek(date: MazeyDate): boolean {
 
   const startOfWeek = new Date();
   const daysSinceMonday = (startOfWeek.getDay() + 6) % 7;
-  startOfWeek.setHours(0, 0, 0, 0);
   startOfWeek.setDate(startOfWeek.getDate() - daysSinceMonday);
+  startOfWeek.setHours(0, 0, 0, 0);
   const startOfNextWeek = new Date(startOfWeek.getTime());
   startOfNextWeek.setDate(startOfNextWeek.getDate() + 7);
+  startOfNextWeek.setHours(0, 0, 0, 0);
   const targetTime = target.getTime();
   return targetTime >= startOfWeek.getTime()
     && targetTime < startOfNextWeek.getTime();
@@ -927,10 +929,11 @@ export function formatDate(dateIns?: MazeyDate, format = "yyyy-MM-dd"): string {
     throw new RangeError("Invalid date");
   }
   const hours = tempDate.getHours();
+  const year = tempDate.getFullYear();
   const o: {
     [key: string]: string | number;
   } = {
-    yyyy: tempDate.getFullYear(),
+    yyyy: year < 0 ? year : padLocalDateTimeComponent(year, 4),
     MM: tempDate.getMonth() + 1,
     dd: tempDate.getDate() < 10 ? "0" + tempDate.getDate() : tempDate.getDate(),
     HH: hours < 10 ? "0" + hours : hours,

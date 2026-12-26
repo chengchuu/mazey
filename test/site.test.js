@@ -440,7 +440,7 @@ test("manifest and service worker stay scoped to the Pages base path", () => {
   expect(manifest.icons).toHaveLength(3);
 
   const worker = renderServiceWorker(
-    'const base = "__PWA_PROJECT_BASE__"; const prefix = "__PWA_CACHE_PREFIX__"; const version = "__PWA_CACHE_VERSION__"; const apiAssets = JSON.parse("__PWA_API_APP_SHELL__");',
+    'const base = "__PWA_PROJECT_BASE__"; const prefix = "__PWA_CACHE_PREFIX__"; const version = "__PWA_CACHE_VERSION__"; const shellAssets = JSON.parse("__PWA_SHELL_ASSETS__");',
     "test-version",
     ["/mazey/api/assets/main.js"]
   );

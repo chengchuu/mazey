@@ -30,7 +30,7 @@ function replaceTabHash(tabId: PlaygroundTabId): void {
     return;
   }
   try {
-    window.history.replaceState(null, "", `#${tabId}`);
+    window.history.replaceState(window.history.state, "", `#${tabId}`);
   } catch {
     // History can be restricted in embedded or privacy-focused environments.
   }
@@ -69,7 +69,8 @@ export function PlaygroundTabs(): React.JSX.Element {
 
   useEffect(() => {
     const handleHashChange = (): void => {
-      const tab = parsePlaygroundTabHash(window.location.hash);
+      const { hash } = window.location;
+      const tab = hash ? parsePlaygroundTabHash(hash) : "date-interval";
       if (tab) setActiveTab(tab);
     };
     window.addEventListener("hashchange", handleHashChange);

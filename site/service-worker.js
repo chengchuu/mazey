@@ -4,7 +4,7 @@ const PROJECT_BASE = "__PWA_PROJECT_BASE__";
 const CACHE_PREFIX = "__PWA_CACHE_PREFIX__";
 const CACHE_NAME = `${CACHE_PREFIX}__PWA_CACHE_VERSION__`;
 const MAX_RUNTIME_CACHE_ENTRIES = 96;
-const API_APP_SHELL = JSON.parse("__PWA_API_APP_SHELL__");
+const SHELL_ASSETS = JSON.parse("__PWA_SHELL_ASSETS__");
 const APP_SHELL = [
   ...new Set([
     PROJECT_BASE,
@@ -17,7 +17,7 @@ const APP_SHELL = [
     `${PROJECT_BASE}assets/playground.js`,
     `${PROJECT_BASE}assets/api.css`,
     `${PROJECT_BASE}assets/api.js`,
-    ...API_APP_SHELL,
+    ...SHELL_ASSETS,
   ]),
 ];
 const APP_SHELL_PATHS = new Set(APP_SHELL);
@@ -84,8 +84,9 @@ async function networkFirst(request) {
     if (cached) return cached;
     if (request.mode === "navigate") {
       const url = new URL(request.url);
-      if (url.search && APP_SHELL_PATHS.has(url.pathname)) {
-        const page = await matchCurrentCache(url.pathname);
+      const pagePath = url.pathname.replace(/\/index\.html$/, "/");
+      if (pagePath.endsWith("/") && APP_SHELL_PATHS.has(pagePath)) {
+        const page = await matchCurrentCache(pagePath);
         if (page) return page;
       }
       const home = await matchCurrentCache(PROJECT_BASE);
@@ -148,7 +149,9 @@ self.addEventListener("fetch", (event) => {
 
   const isDocument =
     request.mode === "navigate" || request.destination === "document";
-  const needsFreshness = ["script", "style"].includes(request.destination);
+  const needsFreshness = ["script", "style", "manifest"].includes(
+    request.destination
+  );
   const isCacheFirstAsset = ["font", "image"].includes(request.destination);
 
   if (isDocument || needsFreshness) event.respondWith(networkFirst(request));

@@ -194,7 +194,12 @@ export function calculateCAGR(
   }
 
   const durationInDays = durationMs / millisecondsPerDay;
-  const cagr = Math.pow(1 + totalReturn, 365 / durationInDays) - 1;
+  if (durationInDays === 365) return totalReturn;
+  const exponent = 365 / durationInDays;
+  // Use direct powers for large gains and avoid cancellation for small returns.
+  const cagr = totalReturn >= 1
+    ? Math.pow(1 + totalReturn, exponent) - 1
+    : Math.expm1(Math.log1p(totalReturn) * exponent);
   if (!Number.isFinite(cagr)) {
     throw new RangeError("calculated CAGR must be finite.");
   }
@@ -423,6 +428,7 @@ export type ContainImageSizeAndPosition = {
  * { targetImageWidth: 375, targetImageHeight: 375, top: 218.5, wPer: 1.25 }
  * ```
  *
+ * @param options Image and viewport dimensions.
  * @param options.oriImageWidth Original image width. A non-positive or non-finite width returns zeros.
  * @param options.oriImageHeight Original image height.
  * @param options.viewportWidth Viewport width. This becomes the target width.

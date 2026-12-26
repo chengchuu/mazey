@@ -931,12 +931,12 @@ export function getBrowserInfo(): BrowserInfo {
     if (system === "ios") {
       if (testUa(/ipad/g)) {
         appleType = "ipad";
-      } else if (testUa(/iphone/g)) {
-        appleType = "iphone";
       } else if (testUa(/iwatch/g)) {
         appleType = "iwatch";
       } else if (testUa(/ipod/g)) {
         appleType = "ipod";
+      } else if (testUa(/iphone/g)) {
+        appleType = "iphone";
       } else if (
         operatingSystemSignals.platform.toLowerCase() === "macintel" &&
         operatingSystemSignals.maxTouchPoints > 1
@@ -1000,8 +1000,10 @@ export function getBrowserInfo(): BrowserInfo {
         supporter = "edge"; // Edge browser
       } else if (testUa(/opr/g)) {
         supporter = "opera"; // Opera browser
-      } else if (testUa(/chrome/g)) {
+      } else if (testUa(/chrome|crios\//g)) {
         supporter = "chrome"; // Chrome browser
+      } else if (testUa(/fxios\//g)) {
+        supporter = "firefox";
       } else if (testUa(/safari/g)) {
         supporter = "safari"; // Safari browser
       }
@@ -1038,11 +1040,11 @@ export function getBrowserInfo(): BrowserInfo {
     // Supporter Version
     let supporterVs = "";
     if (supporter === "chrome") {
-      supporterVs = testVs(/chrome\/[\d._]+/g);
+      supporterVs = testVs(/(?:chrome|crios)\/[\d._]+/g);
     } else if (supporter === "safari") {
       supporterVs = testVs(/version\/[\d._]+/g);
     } else if (supporter === "firefox") {
-      supporterVs = testVs(/firefox\/[\d._]+/g);
+      supporterVs = testVs(/(?:firefox|fxios)\/[\d._]+/g);
     } else if (supporter === "opera") {
       supporterVs = testVs(/opr\/[\d._]+/g);
     } else if (supporter === "iexplore") {
