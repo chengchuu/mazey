@@ -543,6 +543,29 @@ export function getFriendlyInterval(start: number | string | Date = 0, end: numb
   return getDateDifference(start, end, options);
 }
 
+/**
+ * Deprecated object-argument wrapper for {@link getDateDifference}.
+ *
+ * @deprecated Use `getDateDifference` instead.
+ * @param options Interval endpoints and output format.
+ * @param options.start Start date or timestamp.
+ * @param options.end End date or timestamp.
+ * @param options.type Formatting type. Use `d` for whole days or `text` for an English duration.
+ * @returns The result of `getDateDifference`.
+ * @category Util
+ */
+export function friendlyInterval({
+  start = 0,
+  end = 0,
+  type = "d",
+}: {
+  start?: number | string | Date;
+  end?: number | string | Date;
+  type?: string;
+} = {}): number | string {
+  return getDateDifference(start, end, { type });
+}
+
 function formatDurationUnit(value: number, unit: string): string {
   const roundedValue = Math.round(value * 10) / 10;
   const unitLabel = roundedValue === 1 ? unit : `${unit}s`;
@@ -746,10 +769,11 @@ export function isThisWeek(date: MazeyDate): boolean {
 
   const startOfWeek = new Date();
   const daysSinceMonday = (startOfWeek.getDay() + 6) % 7;
-  startOfWeek.setHours(0, 0, 0, 0);
   startOfWeek.setDate(startOfWeek.getDate() - daysSinceMonday);
+  startOfWeek.setHours(0, 0, 0, 0);
   const startOfNextWeek = new Date(startOfWeek.getTime());
   startOfNextWeek.setDate(startOfNextWeek.getDate() + 7);
+  startOfNextWeek.setHours(0, 0, 0, 0);
   const targetTime = target.getTime();
   return targetTime >= startOfWeek.getTime()
     && targetTime < startOfNextWeek.getTime();
@@ -905,10 +929,11 @@ export function formatDate(dateIns?: MazeyDate, format = "yyyy-MM-dd"): string {
     throw new RangeError("Invalid date");
   }
   const hours = tempDate.getHours();
+  const year = tempDate.getFullYear();
   const o: {
     [key: string]: string | number;
   } = {
-    yyyy: tempDate.getFullYear(),
+    yyyy: year < 0 ? year : padLocalDateTimeComponent(year, 4),
     MM: tempDate.getMonth() + 1,
     dd: tempDate.getDate() < 10 ? "0" + tempDate.getDate() : tempDate.getDate(),
     HH: hours < 10 ? "0" + hours : hours,

@@ -98,13 +98,10 @@ function createLanguageResult(language: string): PreferenceResult<string> {
 }
 
 function getNavigatorLanguage(): string | null {
-  if (typeof window === "undefined" || typeof navigator === "undefined") {
-    return null;
-  }
+  if (typeof window === "undefined") return null;
   try {
-    return typeof navigator.language === "string"
-      ? navigator.language
-      : null;
+    const language = globalThis.navigator?.language;
+    return typeof language === "string" ? language : null;
   } catch (error) {
     return null;
   }

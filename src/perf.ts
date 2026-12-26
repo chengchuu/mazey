@@ -1,3 +1,4 @@
+import { isAndroid, isIOS, isTablet } from "./browser";
 import { isNonEmptyArray, isNumber, convertCamelToSnake } from "./util";
 import type { WebPerformance } from "./typing";
 
@@ -83,7 +84,7 @@ export async function getFCP(): Promise<number> {
  * FP: 123
  * ```
  *
- * @returns A promise that resolves with the FP time in milliseconds, or 0 if the "paint" entry type is not supported.
+ * @returns The FP time in milliseconds, or 0 if paint timing is unsupported or only FCP is reported.
  * @category Perf
  */
 export async function getFP(): Promise<number> {
@@ -94,9 +95,10 @@ export async function getFP(): Promise<number> {
     const observer = new window.PerformanceObserver(list => {
       const entries = list.getEntries();
       const fpIns = entries.find(entry => entry.name === "first-paint");
-      if (fpIns) {
+      // First paint cannot occur after first contentful paint.
+      if (fpIns || entries.some(entry => entry.name === "first-contentful-paint")) {
         observer.disconnect();
-        resolve(Math.round(fpIns.startTime));
+        resolve(fpIns ? Math.round(fpIns.startTime) : 0);
       }
     });
     observer.observe({ type: "paint", buffered: true });
@@ -435,13 +437,14 @@ export async function getPerformance(camelCase = false): Promise<WebPerformance>
       startTime = fetchStart;
     }
     // Get the loading time.
+    const os = getOS();
     const data: WebPerformance = {
       // url: encodeURI(location.href),
       // ua: navigator.userAgent,
       source,
-      os: getOS(),
-      osVersion: getOSVersion(),
-      deviceType: getDeviceType(),
+      os,
+      osVersion: getOSVersion(os),
+      deviceType: getDeviceType(os),
       network: getNetWork(),
       screenDirection: getOrientationStatu(),
       unloadTime: unloadEventEnd - unloadEventStart, // Time spent unloading the previous document.
@@ -490,9 +493,9 @@ export async function getPerformance(camelCase = false): Promise<WebPerformance>
   // Get the current operating system.
   function getOS() {
     let os;
-    if (navigator.userAgent.indexOf("Android") > -1) {
+    if (isAndroid(navigator.userAgent)) {
       os = "android";
-    } else if (navigator.userAgent.indexOf("iPhone") > -1) {
+    } else if (isIOS()) {
       os = "ios";
     } else if (navigator.userAgent.indexOf("Windows Phone") > -1) {
       os = "wp";
@@ -502,47 +505,17 @@ export async function getPerformance(camelCase = false): Promise<WebPerformance>
     return os;
   }
   // Get the operating system version.
-  function getOSVersion() {
-    let OSVision: string | undefined = "";
-    const u = navigator.userAgent;
-    const isAndroid = u.indexOf("Android") > -1; // Android
-    const isIOS = !!u.match(/\(i[^;]+;( U;)? CPU.+Mac OS X/); // iOS device.
-    const uas = navigator.userAgent.split(";");
-    if (uas.length < 2) return OSVision;
-    const validUaStr = uas[1];
-    if (!validUaStr) return OSVision;
-    if (isAndroid) {
-      OSVision = (validUaStr.match(/\d+\.\d+/g) || [])[0];
-    }
-    if (isIOS) {
-      OSVision = (validUaStr.match(/(\d+)_(\d+)_?(\d+)?/) || [])[0];
-    }
-    if (!OSVision) OSVision = "";
-    return OSVision;
+  function getOSVersion(os: string) {
+    const ua = navigator.userAgent;
+    if (os === "android") return ua.match(/\bAndroid (\d+(?:\.\d+)*)/i)?.[1] ?? "";
+    if (os === "ios") return ua.match(/\bOS (\d+(?:[_.]\d+)*)/i)?.[1] ?? "";
+    return "";
   }
   // Get the device type.
-  function getDeviceType() {
-    let deviceType;
-    const sUserAgent = navigator.userAgent.toLowerCase();
-    const bIsIpad = sUserAgent.match(/(ipad)/i) && "ipad";
-    const bIsIphoneOs = sUserAgent.match(/iphone os/i) && "iphone os";
-    const bIsMidp = sUserAgent.match(/midp/i) && "midp";
-    const bIsUc7 = sUserAgent.match(/rv:1.2.3.4/i) && "rv:1.2.3.4";
-    const bIsUc = sUserAgent.match(/ucweb/i) && "ucweb";
-    const bIsAndroid = sUserAgent.match(/android/i) && "android";
-    const bIsCE = sUserAgent.match(/windows ce/i) && "windows ce";
-    const bIsWM = sUserAgent.match(/windows mobile/i) && "windows mobile";
-    if (!(bIsIpad || bIsIphoneOs || bIsMidp || bIsUc7 || bIsUc || bIsAndroid || bIsCE || bIsWM)) {
-      deviceType = "pc"; // pc
-    } else if (bIsIphoneOs || bIsMidp || bIsUc7 || bIsUc || bIsAndroid || bIsCE || bIsWM) {
-      deviceType = "phone"; // phone
-    } else if (bIsIpad) {
-      deviceType = "ipad"; // ipad
-    } else {
-      deviceType = undefined;
-    }
-    if (!deviceType) deviceType = "";
-    return deviceType;
+  function getDeviceType(os: string) {
+    if (os === "ios") return isTablet() ? "ipad" : "phone";
+    return os === "android" || /midp|rv:1\.2\.3\.4|ucweb|windows ce|windows mobile/i.test(navigator.userAgent)
+      ? "phone" : "pc";
   }
   // Get the network status.
   function getNetWork() {
@@ -575,18 +548,12 @@ export async function getPerformance(camelCase = false): Promise<WebPerformance>
   }
   // Get the screen orientation status.
   function getOrientationStatu() {
-    let orientationStatu = "";
-    if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === "number") {
-      if (window.screen.orientation.angle === 180 || window.screen.orientation.angle === 0) {
-        // Portrait orientation.
-        orientationStatu = "|";
-      }
-      if (window.screen.orientation.angle === 90 || window.screen.orientation.angle === -90) {
-        // Landscape orientation.
-        orientationStatu = "-";
-      }
-    }
-    return orientationStatu;
+    const orientation = window.screen?.orientation;
+    if (orientation?.type) return orientation.type.startsWith("landscape") ? "-" : "|";
+    const angle = orientation?.angle;
+    if (angle === 0 || angle === 180) return "|";
+    if (angle === 90 || angle === -90 || angle === 270) return "-";
+    return "";
   }
   // Get the SSL connection time.
   function getSSLTime(connectEnd: number, secureConnectionStart: number) {

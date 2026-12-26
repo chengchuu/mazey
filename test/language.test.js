@@ -286,6 +286,18 @@ describe("resolveLanguagePreference storage and browser behavior", () => {
     );
   });
 
+  test("falls back when accessing navigator itself throws", () => {
+    withBrowser({ windowValue: createWindow() }, () => {
+      Object.defineProperty(global, "navigator", {
+        configurable: true,
+        get() {
+          throw new Error("Navigator unavailable");
+        },
+      });
+      expect(resolveLanguagePreference(storageKey).value).toBe("en");
+    });
+  });
+
   test("returns the fixed fallback during SSR", () => {
     withMockDisplayNames(() =>
       withBrowser(

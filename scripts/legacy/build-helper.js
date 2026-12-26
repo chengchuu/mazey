@@ -17,6 +17,10 @@ const defaultHiddenHeadings = [
   "mazey",
   "Install",
   "Usage",
+  "[npm]", // Match the link label, not API names containing "npm".
+  "CDN (ES Module)",
+  "CDN (Global Build)",
+  "Browser support",
   "Contributing",
   "License",
   "API Examples",
@@ -58,7 +62,7 @@ const generateToc = (path = "../README.md", options = {
     bullets: [ "-", "-" ],
   }).content;
   tocContent = tocContent.replace(/[ ]{4}/gm, "");
-  tocContent = "<!-- toc - begin -->\n" + "- Generated with ❤️\n" + tocContent;
+  tocContent = "<!-- toc - begin -->\n" + tocContent;
   tocContent = tocContent + "\n<!-- toc - end -->";
   // Insert to file.
   // https://stackoverflow.com/questions/14177087/replace-a-string-in-a-file-with-nodejs

@@ -18,7 +18,8 @@ import {
   getFileSize, formatByteSize, getCurrentVersion,
   genUniqueNumString, generateRndNum, genHashCode, sha256Hex,
   floatToPercent, floatFixed, throttle, debounce,
-  doFn, mNow, mTrim, removeHtml, truncateZHString,
+  doFn, mNow, mTrim, removeHtml, truncateZHString, friendlyInterval,
+  join, compatibleExist,
   convertKebabToCamel, convert10To26, zAxiosIsValidRes,
   unsanitize, sanitizeInput, unsanitizeInput, escapeHtmlAttribute,
   isFunction, isString, isBoolean, isNullish, isUdfOrNul, toJavaScriptGlobalName,
@@ -123,6 +124,24 @@ test("mTrim: Transfer 'abc ' to 'abc'?", () => {
 test("mTrim: Trims Unicode and all-whitespace strings", () => {
   expect(mTrim("\u00a0\u3000Mazey\u3000\u00a0")).toBe("Mazey");
   expect(mTrim("\t\n\u3000")).toBe("");
+});
+
+test("join: joins truthy values and skips falsy values", () => {
+  expect(join(" - ", 123, 456)).toBe("123 - 456");
+  expect(join("-", "a", "", "b", null, 0, "c")).toBe("a-b-c");
+  expect(join(" - ")).toBe("");
+});
+
+test("compatibleExist: returns the value, replacement, or default dash", () => {
+  expect(compatibleExist("")).toBe("——");
+  expect(compatibleExist("", "N.A.")).toBe("N.A.");
+  expect(compatibleExist("Mazey", "N.A.")).toBe("Mazey");
+  expect(compatibleExist(undefined)).toBe("——");
+  expect(compatibleExist(null, "N.A.")).toBe("N.A.");
+  expect(compatibleExist(0, "N.A.")).toBe("N.A.");
+  expect(compatibleExist(false, "N.A.")).toBe("N.A.");
+  expect(compatibleExist(2, "N.A.")).toBe(2);
+  expect(compatibleExist(true)).toBe(true);
 });
 
 test("mNow: Delegates to Date.now", () => {
@@ -522,6 +541,12 @@ test("formatDate: Preserves epoch timestamps and replaces repeated tokens", () =
   expect(formatDate(new Date(2024, 0, 2), "yyyy/yyyy-MM/MM-dd/dd")).toBe("2024/2024-01/01-02/02");
 });
 
+test("formatDate pads years shorter than four digits", () => {
+  const date = new Date(2026, 0, 1, 12);
+  date.setFullYear(42);
+  expect(formatDate(date)).toBe("0042-01-01");
+});
+
 test("formatDate: Rejects invalid dates", () => {
   expect(() => formatDate("not-a-date")).toThrow(RangeError);
 });
@@ -858,6 +883,13 @@ describe("current local date comparison utilities", () => {
   });
 
   describe("isThisWeek", () => {
+    it("keeps both Monday boundaries at midnight when Sunday skips midnight", () => {
+      // America/Santiago advanced from Saturday to 01:00 on this Sunday.
+      jest.setSystemTime(new Date(2025, 8, 7, 12));
+      expect(isThisWeek("2025-09-01 00:30")).toBe(true);
+      expect(isThisWeek("2025-09-08 00:30")).toBe(false);
+    });
+
     test.each([
       [ new Date(2026, 6, 20, 0, 0, 0, 0), true ],
       [ new Date(2026, 6, 21, 12), true ],
@@ -1120,6 +1152,14 @@ describe("getDateDifference", () => {
       getDateDifference(0, 90061000, { type: "text" })
     );
   });
+
+  test("keeps friendlyInterval as an object-argument wrapper", () => {
+    expect(friendlyInterval({ start: 0, end: 90061000, type: "text" })).toBe(
+      getDateDifference(0, 90061000, { type: "text" })
+    );
+    expect(friendlyInterval({ start: 0, end: 86400000 })).toBe(1);
+    expect(friendlyInterval()).toBe(getDateDifference());
+  });
 });
 
 describe("formatDurationFromMs", () => {
@@ -1307,73 +1347,75 @@ describe("floatFixed", () => {
   });
 });
 
-// Test case 1: Throttled function should be called only once within the specified wait time
-test("Throttled function should be called only once within the specified wait time", () => {
-  const mockFn = jest.fn();
-  const throttledFn = throttle(mockFn, 100);
+describe("throttle", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: 0 });
+  });
 
-  // Call the throttled function multiple times within the wait time
-  throttledFn();
-  throttledFn();
-  throttledFn();
+  afterEach(() => {
+    jest.useRealTimers();
+  });
 
-  // The mock function should be called only once
-  expect(mockFn).toHaveBeenCalledTimes(1);
+  it("invokes immediately and pairs the latest arguments with their receiver", () => {
+    const fn = jest.fn();
+    const run = throttle(fn, 100);
+    const last = {};
+    run("first");
+    expect(fn).toHaveBeenCalledWith("first");
+    run.call({}, "second");
+    run.call(last, "last");
+    jest.advanceTimersByTime(100);
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(fn).toHaveBeenLastCalledWith("last");
+    expect(fn.mock.contexts[1]).toBe(last);
+  });
+
+  it("uses the last receiver for a trailing-only call", () => {
+    const fn = jest.fn();
+    const run = throttle(fn, 100, { leading: false });
+    const last = {};
+    run.call({}, "first");
+    jest.advanceTimersByTime(50);
+    run.call(last, "last");
+    expect(fn).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(50);
+    expect(fn).toHaveBeenCalledWith("last");
+    expect(fn.mock.contexts[0]).toBe(last);
+  });
+
+  it("defers a trailing-only invocation even with zero wait", () => {
+    const fn = jest.fn();
+    const run = throttle(fn, 0, { leading: false });
+    run("first");
+    run("last");
+    expect(fn).not.toHaveBeenCalled();
+    jest.runOnlyPendingTimers();
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).toHaveBeenCalledWith("last");
+  });
+
+  it("skips trailing calls when only the leading edge is enabled", () => {
+    const fn = jest.fn();
+    const run = throttle(fn, 100, { trailing: false });
+    run();
+    run();
+    jest.advanceTimersByTime(100);
+    expect(fn).toHaveBeenCalledTimes(1);
+    run();
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it("never invokes when both edges are disabled", () => {
+    const fn = jest.fn();
+    const run = throttle(fn, 100, { leading: false, trailing: false });
+    run();
+    jest.advanceTimersByTime(1);
+    run();
+    jest.advanceTimersByTime(100);
+    run();
+    expect(fn).not.toHaveBeenCalled();
+  });
 });
-
-// Test case 2: Throttled function should respect the leading and trailing options
-test("Throttled function should respect the leading and trailing options", () => {
-  const mockFn = jest.fn();
-  const throttledFn = throttle(mockFn, 100, { leading: false, trailing: false });
-
-  // Call the throttled function multiple times within the wait time
-  throttledFn();
-  throttledFn();
-  throttledFn();
-
-  // The mock function should not be called
-  expect(mockFn).not.toHaveBeenCalled();
-});
-
-// describe("throttle", () => {
-//   // Mock function for testing
-//   const mockFn = jest.fn();
-
-//   beforeEach(() => {
-//     jest.useFakeTimers();
-//     mockFn.mockClear();
-//   });
-
-//   it("should throttle the function call", () => {
-//     const throttledFn = throttle(mockFn, 100);
-
-//     // Call the throttled function multiple times within the throttle period
-//     throttledFn();
-//     throttledFn();
-//     throttledFn();
-
-//     // Fast-forward time by 100ms
-//     jest.advanceTimersByTime(100);
-
-//     // The throttled function should only be called once
-//     expect(mockFn).toHaveBeenCalledTimes(1);
-//   });
-
-//   it("should respect the leading option", () => {
-//     const throttledFn = throttle(mockFn, 100, { leading: false });
-
-//     // Call the throttled function multiple times within the throttle period
-//     throttledFn();
-//     throttledFn();
-//     throttledFn();
-
-//     // Fast-forward time by 100ms
-//     jest.advanceTimersByTime(100);
-
-//     // The throttled function should not be called
-//     expect(mockFn).not.toHaveBeenCalled();
-//   });
-// });
 
 describe("debounce", () => {
   // Mock function for testing

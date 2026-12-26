@@ -26,6 +26,7 @@ export function AspectRatioExample(): React.JSX.Element {
             </label>
             <input
               id="aspect-ratio-width"
+              aria-describedby="aspect-ratio-help"
               className="form-control"
               type="number"
               min="1"
@@ -41,6 +42,7 @@ export function AspectRatioExample(): React.JSX.Element {
             </label>
             <input
               id="aspect-ratio-height"
+              aria-describedby="aspect-ratio-help"
               className="form-control"
               type="number"
               min="1"
@@ -51,7 +53,9 @@ export function AspectRatioExample(): React.JSX.Element {
             />
           </div>
         </div>
-        <div className="form-text mt-2">Example: 1920 × 1080 becomes 16x9.</div>
+        <div id="aspect-ratio-help" className="form-text mt-2">
+          Example: 1920 × 1080 becomes 16x9.
+        </div>
         <button className="btn btn-primary mt-4" type="submit">
           Calculate aspect ratio
         </button>

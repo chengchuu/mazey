@@ -82,6 +82,9 @@ test("CAGR preserves defaults and clears stale output on validation failure", as
   expect(screen.getByLabelText("Start date")).toHaveValue("2015-10-01");
   expect(screen.getByLabelText("End date")).toHaveValue("2025-10-01");
   expect(screen.getByLabelText("Total return")).toHaveValue("50.2%");
+  expect(screen.getByLabelText("Total return")).toHaveAccessibleDescription(
+    /Enter a percentage value/
+  );
   expect(screen.getByRole("status")).toHaveTextContent("4.15%");
   const initialDecimal =
     screen.getByRole("status").querySelectorAll("code")[1].textContent ?? "";
@@ -104,6 +107,8 @@ test("aspect ratio initializes and handles valid and invalid submissions", async
   render(<AspectRatioExample />);
   const width = screen.getByLabelText("Width");
   const height = screen.getByLabelText("Height");
+  expect(width).toHaveAccessibleDescription(/1920 × 1080/);
+  expect(height).toHaveAccessibleDescription(/1920 × 1080/);
 
   expect(width).toHaveValue(1920);
   expect(height).toHaveValue(1080);

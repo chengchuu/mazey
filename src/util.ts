@@ -544,6 +544,93 @@ export function mTrim(str: string): string {
 }
 
 /**
+ * Deprecated alias of `mTrim`.
+ *
+ * @deprecated Use `mTrim` instead.
+ * @category Util
+ */
+export const trim = mTrim;
+
+/**
+ * Join truthy values with a separator.
+ *
+ * Falsy values are skipped. The separator is placed before each kept value,
+ * and the first separator is then removed.
+ *
+ * Usage:
+ *
+ * ```javascript
+ * import { join } from "mazey";
+ *
+ * const ret = join(" - ", 123, 456);
+ * console.log(ret);
+ * ```
+ *
+ * Output:
+ *
+ * ```text
+ * 123 - 456
+ * ```
+ *
+ * @param joinStr Separator inserted before each kept value.
+ * @param rest Values to join. Falsy values are skipped.
+ * @returns The joined string, or an empty string when nothing is kept.
+ * @deprecated Retained for compatibility with Mazey 1.4.39.
+ * @category Util
+ */
+export function join(joinStr: string, ...rest: unknown[]): string {
+  let ret = "";
+  const len = joinStr.length;
+  for (const value of rest) {
+    if (value) {
+      ret += `${joinStr}${value}`;
+    }
+  }
+  if (ret) {
+    ret = ret.substring(len);
+  }
+  return ret;
+}
+
+/**
+ * Return a replacement when a value is missing.
+ *
+ * A falsy value, including `null`, `undefined`, `0`, and `false`, returns
+ * `replaceStr` when that argument is truthy, otherwise `——`. Any other value
+ * is returned unchanged. A thrown coercion returns `——`.
+ *
+ * Usage:
+ *
+ * ```javascript
+ * import { compatibleExist } from "mazey";
+ *
+ * const ret1 = compatibleExist("");
+ * const ret2 = compatibleExist("", "N.A.");
+ * const ret3 = compatibleExist("Mazey", "N.A.");
+ * console.log(ret1, ret2, ret3);
+ * ```
+ *
+ * Output:
+ *
+ * ```text
+ * —— N.A. Mazey
+ * ```
+ *
+ * @param instance Value returned when it is truthy.
+ * @param replaceStr Replacement used when `instance` is falsy.
+ * @returns The original value, the replacement, or `——`.
+ * @deprecated Retained for compatibility with Mazey 1.4.39.
+ * @category Util
+ */
+export function compatibleExist<T>(instance: T, replaceStr?: string): T | string {
+  try {
+    return instance || replaceStr || "——";
+  } catch {
+    return "——";
+  }
+}
+
+/**
  * Check whether it is a valid JSON string.
  *
  * Usage:
@@ -805,40 +892,42 @@ export function floatFixed(num: number | string, size = 0): string {
  * @category Util
  */
 export function throttle<T extends (...args: MazeyFnParams) => MazeyFnReturn>(func: T, wait: number, options: { leading?: boolean; trailing?: boolean } = {}): ThrottleFunc<T> {
-  options = Object.assign({}, options);
+  const { leading = true, trailing = true } = options;
+  if (!leading && !trailing) return () => null;
   let context: unknown | null = null;
   let args: Parameters<T> | null = null;
   let timeout: ReturnType<typeof setTimeout> | null = null;
-  let [ result, previous ] = [ null, 0 ];
-  const later = function(this: unknown) {
-    previous = options.leading === false ? 0 : Date.now();
+  let result: ReturnType<T> | null = null;
+  let previous: number | null = null;
+  const later = () => {
+    previous = leading ? Date.now() : null;
     timeout = null;
-    result = func.apply(this as T, args!);
+    result = func.apply(context as T, args!);
     if (!timeout) {
       context = args = null;
     }
   };
   return function(this: unknown, ...argRest: Parameters<T>) {
     const now = Date.now();
-    if (!previous && options.leading === false) {
+    if (previous === null && !leading) {
       previous = now;
     }
-    const remaining = wait - (now - previous);
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
-    context = this;
-    args = argRest;
-    if (remaining <= 0 || remaining > wait) {
+    const remaining = previous === null ? 0 : wait - (now - previous);
+    if ((remaining <= 0 || remaining > wait) && (leading || wait > 0)) {
       if (timeout) {
         clearTimeout(timeout);
         timeout = null;
       }
       previous = now;
-      result = func.apply(context as T, args!);
+      result = func.apply(this as T, argRest);
       if (!timeout) {
         context = args = null;
       }
-    } else if (!timeout && options.trailing !== false) {
-      timeout = setTimeout(later.bind(context), remaining);
+    } else if (trailing) {
+      // eslint-disable-next-line @typescript-eslint/no-this-alias
+      context = this;
+      args = argRest;
+      if (!timeout) timeout = setTimeout(later, remaining);
     }
     return result;
   };

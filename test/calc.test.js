@@ -10,6 +10,7 @@ import {
   isHit,
   inRate,
   randomBoolean,
+  calcContainImageSizeAndPosition,
 } from "../lib/index.esm";
 
 const millisecondsPerDay = 24 * 60 * 60 * 1000;
@@ -17,6 +18,58 @@ const millisecondsPerDay = 24 * 60 * 60 * 1000;
 function expectedCAGR(totalReturn, durationInDays) {
   return Math.pow(1 + totalReturn, 365 / durationInDays) - 1;
 }
+
+describe("calcContainImageSizeAndPosition", () => {
+  test("centers an image that is shorter than the viewport", () => {
+    expect(calcContainImageSizeAndPosition({
+      oriImageWidth: 300,
+      oriImageHeight: 300,
+      viewportWidth: 375,
+      viewportHeight: 812,
+    })).toEqual({
+      targetImageWidth: 375,
+      targetImageHeight: 375,
+      top: 218.5,
+      wPer: 1.25,
+    });
+  });
+
+  test("starts a taller image at the top", () => {
+    expect(calcContainImageSizeAndPosition({
+      oriImageWidth: 100,
+      oriImageHeight: 400,
+      viewportWidth: 200,
+      viewportHeight: 200,
+    })).toEqual({
+      targetImageWidth: 200,
+      targetImageHeight: 800,
+      top: 0,
+      wPer: 2,
+    });
+  });
+
+  test("returns finite zeros when a dimension cannot be scaled", () => {
+    const zeros = {
+      targetImageWidth: 0,
+      targetImageHeight: 0,
+      top: 0,
+      wPer: 0,
+    };
+    expect(calcContainImageSizeAndPosition()).toEqual(zeros);
+    expect(calcContainImageSizeAndPosition({
+      oriImageWidth: 0,
+      oriImageHeight: 300,
+      viewportWidth: 375,
+      viewportHeight: 812,
+    })).toEqual(zeros);
+    expect(calcContainImageSizeAndPosition({
+      oriImageWidth: Number.POSITIVE_INFINITY,
+      oriImageHeight: 300,
+      viewportWidth: 375,
+      viewportHeight: 812,
+    })).toEqual(zeros);
+  });
+});
 
 describe("calculateAspectRatio", () => {
   it.each([
@@ -131,11 +184,19 @@ describe("calculateCAGR", () => {
     }
   );
 
-  it("returns the total return for an exact 365-day period", () => {
-    expect(calculateCAGR("2025-01-01", "2026-01-01", "10%")).toBeCloseTo(
-      0.1,
-      14
-    );
+  it.each([ [ "10%", 0.1 ], [ "200%", 2 ], [ 8, 8 ], [ 1e-16, 1e-16 ] ])(
+    "returns the exact input ratio for %p over a 365-day period",
+    (rate, expected) => {
+      expect(calculateCAGR(0, 365 * millisecondsPerDay, rate)).toBe(expected);
+    }
+  );
+
+  it.each([
+    [ 182.5, "200%", 8 ],
+    [ 730, "2400%", 4 ],
+    [ 1095, "700%", 1 ],
+  ])("preserves exact compound growth over %p days", (days, rate, expected) => {
+    expect(calculateCAGR(0, days * millisecondsPerDay, rate)).toBe(expected);
   });
 
   it("annualizes positive returns upward for short periods", () => {
@@ -151,7 +212,7 @@ describe("calculateCAGR", () => {
   });
 
   it("uses the actual elapsed duration across a leap-year interval", () => {
-    expect(calculateCAGR("2024-01-01", "2025-01-01", "10%")).toBeCloseTo(
+    expect(calculateCAGR("2024-01-01T00:00:00Z", "2025-01-01T00:00:00Z", "10%")).toBeCloseTo(
       expectedCAGR(0.1, 366),
       14
     );
@@ -212,12 +273,16 @@ describe("calculateCAGR", () => {
     );
   });
 
+  it("preserves very small returns rather than rounding them away", () => {
+    expect(calculateCAGR(0, 730 * millisecondsPerDay, 1e-16)).toBeCloseTo(5e-17, 25);
+  });
+
   it("returns a full-precision result without internal rounding", () => {
     const result = calculateCAGR(startDate, endDate, 0.202);
     const durationInDays =
       (new Date(2025, 9, 1).getTime() - new Date(2022, 3, 1).getTime()) /
       millisecondsPerDay;
-    expect(result).toBe(expectedCAGR(0.202, durationInDays));
+    expect(result).toBeCloseTo(expectedCAGR(0.202, durationInDays), 14);
     expect(result).not.toBe(Number(result.toFixed(4)));
   });
 

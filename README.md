@@ -20,46 +20,44 @@ reusable functions that would otherwise be duplicated across project-specific
 
 ## Install
 
-Use Mazey via [npm](https://www.npmjs.com/package/mazey).
-
 ```bash
 npm install mazey
 ```
 
-Use Mazey from CDN.
+## Usage
+
+Format a duration in milliseconds as readable text using any of these three methods.
+
+### npm
+
+```javascript
+import { formatDurationFromMs } from "mazey";
+
+formatDurationFromMs(90000); // "1.5 minutes"
+```
+
+### CDN (ES Module)
+
+```html
+<script type="module">
+  import { formatDurationFromMs } from "https://cdn.jsdelivr.net/npm/mazey@latest/lib/index.esm.js";
+
+  formatDurationFromMs(90000); // "1.5 minutes"
+</script>
+```
+
+### CDN (Global Build)
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/mazey@latest/lib/mazey.min.js"></script>
+<script>
+  mazey.formatDurationFromMs(90000); // "1.5 minutes"
+</script>
 ```
 
 You can also download and serve the
 [latest browser bundle](https://cdn.jsdelivr.net/npm/mazey@latest/lib/mazey.min.js)
 yourself.
-
-## Usage
-
-Example: Format a duration in milliseconds as readable text.
-
-Import Mazey from [npm](https://www.npmjs.com/package/mazey).
-
-```javascript
-import { formatDurationFromMs } from "mazey";
-
-const duration = formatDurationFromMs(90000);
-
-console.log(duration); // Output: "1.5 minutes"
-```
-
-Use Mazey from CDN.
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/mazey@latest/lib/mazey.min.js"></script>
-<script>
-  const duration = mazey.formatDurationFromMs(90000);
-
-  console.log(duration); // Output: "1.5 minutes"
-</script>
-```
 
 ## API Examples
 
@@ -69,101 +67,100 @@ There are some examples maintained by hand below. For more information, please c
 ### Table of Contents
 
 <!-- toc - begin -->
-- Generated with ❤️
 - [Load Resource](#load-resource)
-  - [loadScript](#loadscript)
-  - [loadScriptIfUndefined](#loadscriptifundefined)
   - [loadCSS](#loadcss)
   - [loadImage](#loadimage)
+  - [loadScript](#loadscript)
+  - [loadScriptIfUndefined](#loadscriptifundefined)
   - [windowLoaded](#windowloaded)
 - [Util](#util)
-  - [isNumber](#isnumber)
-  - [isNullish](#isnullish)
-  - [isJSONString](#isjsonstring)
-  - [parseJsonSafe](#parsejsonsafe)
-  - [isCNMobileNumber](#iscnmobilenumber)
-  - [escapeHTML and unescapeHTML](#escapehtml-and-unescapehtml)
-  - [truncateByWeightedLength](#truncatebyweightedlength)
-  - [escapeHtmlAttribute](#escapehtmlattribute)
-  - [sha256Hex](#sha256hex)
-  - [isValidData](#isvaliddata)
-  - [genRndNumString](#genrndnumstring)
-  - [parseLocalDateTime](#parselocaldatetime)
-  - [formatLocalDateTime](#formatlocaldatetime)
-  - [formatDate](#formatdate)
-  - [subYears](#subyears)
-  - [isValidDate](#isvaliddate)
-  - [isToday](#istoday)
-  - [isThisYear](#isthisyear)
-  - [isThisMonth](#isthismonth)
-  - [isThisWeek](#isthisweek)
-  - [isThisHour](#isthishour)
-  - [formatDistanceToNow](#formatdistancetonow)
-  - [generateCalendarVersion](#generatecalendarversion)
-  - [formatDurationFromMs](#formatdurationfromms)
-  - [formatByteSize](#formatbytesize)
-  - [deepCopy](#deepcopy)
-  - [deepFreeze](#deepfreeze)
   - [assignDefined](#assigndefined)
-  - [debounce](#debounce)
-  - [throttle](#throttle)
-  - [repeatUntilConditionMet](#repeatuntilconditionmet)
   - [convertCamelToKebab](#convertcameltokebab)
   - [convertCamelToSnake](#convertcameltosnake)
   - [convertSnakeToCamel](#convertsnaketocamel)
-  - [formatPercentage](#formatpercentage)
-  - [toJavaScriptGlobalName](#tojavascriptglobalname)
+  - [debounce](#debounce)
+  - [deepCopy](#deepcopy)
+  - [deepFreeze](#deepfreeze)
   - [derivePackageMetadata](#derivepackagemetadata)
+  - [escapeHTML and unescapeHTML](#escapehtml-and-unescapehtml)
+  - [escapeHtmlAttribute](#escapehtmlattribute)
+  - [formatByteSize](#formatbytesize)
+  - [formatDate](#formatdate)
+  - [formatDistanceToNow](#formatdistancetonow)
+  - [formatDurationFromMs](#formatdurationfromms)
+  - [formatLocalDateTime](#formatlocaldatetime)
+  - [formatPercentage](#formatpercentage)
+  - [generateCalendarVersion](#generatecalendarversion)
+  - [genRndNumString](#genrndnumstring)
+  - [isCNMobileNumber](#iscnmobilenumber)
+  - [isJSONString](#isjsonstring)
+  - [isNullish](#isnullish)
+  - [isNumber](#isnumber)
+  - [isThisHour](#isthishour)
+  - [isThisMonth](#isthismonth)
+  - [isThisWeek](#isthisweek)
+  - [isThisYear](#isthisyear)
+  - [isToday](#istoday)
+  - [isValidData](#isvaliddata)
+  - [isValidDate](#isvaliddate)
+  - [parseJsonSafe](#parsejsonsafe)
+  - [parseLocalDateTime](#parselocaldatetime)
+  - [repeatUntilConditionMet](#repeatuntilconditionmet)
+  - [sha256Hex](#sha256hex)
+  - [subYears](#subyears)
+  - [throttle](#throttle)
+  - [toJavaScriptGlobalName](#tojavascriptglobalname)
+  - [truncateByWeightedLength](#truncatebyweightedlength)
 - [URL](#url)
-  - [getURLPathExtension](#geturlpathextension)
+  - [getDomain](#getdomain)
+  - [getHashQueryParam](#gethashqueryparam)
   - [getQueryParam](#getqueryparam)
   - [getUrlParam](#geturlparam)
-  - [getHashQueryParam](#gethashqueryparam)
-  - [getDomain](#getdomain)
-  - [updateQueryParam](#updatequeryparam)
-  - [isValidUrl](#isvalidurl)
+  - [getURLPathExtension](#geturlpathextension)
   - [isValidHttpUrl](#isvalidhttpurl)
+  - [isValidUrl](#isvalidurl)
   - [parseGitHubRepository](#parsegithubrepository)
+  - [updateQueryParam](#updatequeryparam)
 - [Store](#store)
   - [Cookie Helpers](#cookie-helpers)
   - [Storage Helpers](#storage-helpers)
 - [DOM](#dom)
   - [Class Helpers](#class-helpers)
-  - [hideElements and showElements](#hideelements-and-showelements)
-  - [isValidCssSelector](#isvalidcssselector)
-  - [resolveElementTarget](#resolveelementtarget)
-  - [extractElementText](#extractelementtext)
-  - [injectStyle](#injectstyle)
   - [createCSSRule](#createcssrule)
+  - [extractElementText](#extractelementtext)
+  - [hideElements and showElements](#hideelements-and-showelements)
+  - [injectStyle](#injectstyle)
+  - [isValidCssSelector](#isvalidcssselector)
   - [newLine](#newline)
+  - [resolveElementTarget](#resolveelementtarget)
 - [Event](#event)
   - [onEvent](#onevent)
 - [Calculate and Formula](#calculate-and-formula)
   - [calculateAspectRatio](#calculateaspectratio)
   - [calculateCAGR](#calculatecagr)
-  - [randomBoolean](#randomboolean)
-  - [longestComSubstring](#longestcomsubstring)
   - [longestComSubsequence](#longestcomsubsequence)
+  - [longestComSubstring](#longestcomsubstring)
+  - [randomBoolean](#randomboolean)
 - [Browser Information](#browser-information)
-  - [getSystemTheme](#getsystemtheme)
-  - [resolveThemePreference](#resolvethemepreference)
-  - [setThemePreference](#setthemepreference)
-  - [resolveLanguagePreference](#resolvelanguagepreference)
-  - [setLanguagePreference](#setlanguagepreference)
   - [detectVisitorType](#detectvisitortype)
-  - [isPhone](#isphone)
-  - [isDesktop](#isdesktop)
-  - [isTablet](#istablet)
-  - [isIOS](#isios)
-  - [isAndroid](#isandroid)
-  - [isMacOS](#ismacos)
-  - [isWindows](#iswindows)
-  - [isLinux](#islinux)
-  - [getBrowserInfo](#getbrowserinfo)
   - [getBrowserClassNames](#getbrowserclassnames)
+  - [getBrowserInfo](#getbrowserinfo)
+  - [getSystemTheme](#getsystemtheme)
+  - [isAndroid](#isandroid)
+  - [isDesktop](#isdesktop)
+  - [isIOS](#isios)
+  - [isLinux](#islinux)
+  - [isMacOS](#ismacos)
+  - [isPhone](#isphone)
   - [isSafePWAEnv](#issafepwaenv)
   - [isStandalonePWA](#isstandalonepwa)
+  - [isTablet](#istablet)
+  - [isWindows](#iswindows)
   - [listenMediaQueryChanges](#listenmediaquerychanges)
+  - [resolveLanguagePreference](#resolvelanguagepreference)
+  - [resolveThemePreference](#resolvethemepreference)
+  - [setLanguagePreference](#setlanguagepreference)
+  - [setThemePreference](#setthemepreference)
   - [watchServiceWorkerUpdates](#watchserviceworkerupdates)
 - [Web Performance](#web-performance)
   - [getPerformance](#getperformance)
@@ -1043,6 +1040,8 @@ getURLPathExtension("/images/photo"); // ""
 
 Get the query param's value of the current Web URL(`location.search`).
 
+`getSearchQueryParam` remains a deprecated alias.
+
 Usage:
 
 ```javascript
@@ -1132,6 +1131,8 @@ http://example.com:7890/test/thanks?id=1
 #### updateQueryParam
 
 Update the query param's value of the input URL.
+
+`updateQueryStringParameter` remains a deprecated alias.
 
 Usage:
 
@@ -1356,7 +1357,7 @@ const text = extractElementText(message, {
 
 Add `<style>` in `<head>`.
 
-`addStyle` is a deprecated compatibility alias of `injectStyle`.
+`addStyle` is a deprecated compatibility alias of `injectStyle`. `addInlineStyle({ inlineStyle, id })` remains a deprecated wrapper and calls `injectStyle`.
 
 Usage:
 
@@ -2024,7 +2025,7 @@ do not use these helpers as a security boundary.
 
 #### getBrowserInfo
 
-Browser Information
+Browser Information. `getBrowserType` remains a deprecated alias.
 
 Usage:
 

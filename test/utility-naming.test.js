@@ -10,6 +10,10 @@ describe("canonical utility names", () => {
     [ "unescapeHTML", "unsanitizeInput" ],
     [ "createCSSRule", "genStyleString" ],
     [ "getBrowserClassNames", "genBrowserAttrs" ],
+    [ "getBrowserInfo", "getBrowserType" ],
+    [ "mTrim", "trim" ],
+    [ "getQueryParam", "getSearchQueryParam" ],
+    [ "updateQueryParam", "updateQueryStringParameter" ],
     [ "getURLPathExtension", "getUrlFileType" ],
     [ "truncateByWeightedLength", "cutZHString" ],
   ])("exports %s and retains %s as the same function", (canonical, legacy) => {

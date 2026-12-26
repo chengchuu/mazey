@@ -56,6 +56,7 @@ export function CAGRExample({ now }: CAGRExampleProps): React.JSX.Element {
             </label>
             <input
               id="cagr-return"
+              aria-describedby="cagr-return-help"
               className="form-control"
               type="text"
               maxLength={100}
@@ -65,7 +66,7 @@ export function CAGRExample({ now }: CAGRExampleProps): React.JSX.Element {
                 example.setTotalReturn(event.currentTarget.value)
               }
             />
-            <div className="form-text">
+            <div id="cagr-return-help" className="form-text">
               Enter a percentage value such as 20.2%, 20.2, or -15.5%.
             </div>
           </div>

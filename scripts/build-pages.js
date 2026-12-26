@@ -298,7 +298,10 @@ function renderServiceWorker(source, cacheVersion, apiAssets = []) {
     ["__PWA_PROJECT_BASE__", projectConfig.site.basePath],
     ["__PWA_CACHE_PREFIX__", projectConfig.pwa.cachePrefix],
     ["__PWA_CACHE_VERSION__", cacheVersion],
-    ["__PWA_API_APP_SHELL__", JSON.stringify(apiAssets)],
+    [
+      "__PWA_SHELL_ASSETS__",
+      JSON.stringify([projectConfig.assets.logoUrl, ...apiAssets]),
+    ],
   ].reduce(
     (rendered, [token, value]) => replaceWorkerToken(rendered, token, value),
     source

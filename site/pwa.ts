@@ -1,4 +1,4 @@
-import { listenMediaQueryChanges } from "../src/browser";
+import { isStandalonePWA, listenMediaQueryChanges } from "../src/browser";
 
 export interface SitePwaConfig {
   appName: string;
@@ -26,16 +26,6 @@ function announce(documentRef: Document, message: string): void {
     .forEach((region) => {
       region.textContent = message;
     });
-}
-
-export function isStandaloneMode(
-  windowRef: Window,
-  navigatorRef: NavigatorWithStandalone
-): boolean {
-  return (
-    windowRef.matchMedia("(display-mode: standalone)").matches ||
-    navigatorRef.standalone === true
-  );
 }
 
 export function shouldRegisterSiteServiceWorker(
@@ -66,7 +56,13 @@ export function initializeInstallExperience(
   const help = Array.from(
     documentRef.querySelectorAll<HTMLElement>("[data-pwa-install-help]")
   );
-  const displayMode = windowRef.matchMedia("(display-mode: standalone)");
+  let displayMode: MediaQueryList | null = null;
+  try {
+    displayMode = windowRef.matchMedia?.("(display-mode: standalone)") ?? null;
+  } catch {
+    // The iOS standalone flag can still be available without media queries.
+  }
+  const environment = { window: windowRef, navigator: navigatorRef };
   let deferredPrompt: BeforeInstallPromptEvent | null = null;
 
   const hideButtons = () => {
@@ -86,10 +82,13 @@ export function initializeInstallExperience(
     });
   };
   const handlePrompt = (event: Event) => {
-    if (isStandaloneMode(windowRef, navigatorRef)) return;
+    if (!buttons.length || isStandalonePWA({ environment })) return;
     const promptEvent = event as BeforeInstallPromptEvent;
     promptEvent.preventDefault();
     deferredPrompt = promptEvent;
+    help.forEach((element) => {
+      element.hidden = false;
+    });
     buttons.forEach((button) => {
       button.disabled = false;
       button.hidden = false;
@@ -129,10 +128,10 @@ export function initializeInstallExperience(
     announce(documentRef, `${appName} was installed.`);
   };
   const handleDisplayMode = () => {
-    if (isStandaloneMode(windowRef, navigatorRef)) showInstalledState();
+    if (isStandalonePWA({ environment })) showInstalledState();
   };
 
-  if (isStandaloneMode(windowRef, navigatorRef)) showInstalledState();
+  handleDisplayMode();
   buttons.forEach((button) => button.addEventListener("click", handleInstall));
   windowRef.addEventListener("beforeinstallprompt", handlePrompt);
   windowRef.addEventListener("appinstalled", handleInstalled);
