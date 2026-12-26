@@ -114,12 +114,19 @@ describe("CAGR example core", () => {
     );
 
     expect(percentage.error).toBeNull();
-    expect(percentage.value?.decimal).toBeCloseTo(0.05390890296644435, 14);
+    const days =
+      (new Date(2025, 9, 1).getTime() - new Date(2022, 3, 1).getTime()) /
+      86400000;
+    expect(percentage.value?.decimal).toBeCloseTo(
+      Math.pow(1.202, 365 / days) - 1,
+      14
+    );
     expect(percentage.value?.percentage).toBe("5.39%");
     expect(numericText.value).toEqual(percentage.value);
   });
 
   test.each([
+    ["2025-01-01", "2025-01-02", "599%", "percentage"],
     ["invalid", "2025-10-01", "20.2%", "startDate must be a valid date"],
     ["2022-04-01", "invalid", "20.2%", "endDate must be a valid date"],
     [

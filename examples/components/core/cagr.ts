@@ -33,6 +33,11 @@ export function calculateCAGRExample(
 ): ExampleResult<CAGRExampleValue> {
   try {
     const decimal = calculateCAGR(start, end, totalReturn);
+    if (!Number.isFinite(decimal * 100)) {
+      throw new RangeError(
+        "The annualized percentage is too large to display."
+      );
+    }
     return {
       value: {
         decimal,
@@ -41,12 +46,11 @@ export function calculateCAGRExample(
       error: null,
     };
   } catch (cause) {
+    if (!(cause instanceof TypeError || cause instanceof RangeError))
+      throw cause;
     return {
       value: null,
-      error:
-        cause instanceof Error
-          ? `The CAGR example could not run: ${cause.message}`
-          : "The CAGR example could not run because of an unexpected error.",
+      error: `The CAGR example could not run: ${cause.message}`,
     };
   }
 }

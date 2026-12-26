@@ -113,6 +113,17 @@ test("Object has no classes", () => {
 });
 
 describe("setClass", () => {
+  it("does not rewrite the class attribute for no-op additions or removals", () => {
+    const element = document.createElement("div");
+    element.className = "one  two";
+    const observer = new MutationObserver(() => {});
+    observer.observe(element, { attributes: true });
+    addClass(element, "one");
+    removeClass(element, "absent");
+    expect(observer.takeRecords()).toHaveLength(0);
+    observer.disconnect();
+  });
+
   it("should add a class to the element", () => {
     // Arrange
     const element = document.createElement("div");
@@ -158,9 +169,24 @@ describe("setClass", () => {
     expect(() => addClass(element, [ "", "valid" ])).not.toThrow();
     expect(element.className).toBe("valid");
   });
+
+  it("adds whitespace-separated tokens only once in either input form", () => {
+    const element = document.createElement("div");
+    addClass(element, "one two");
+    addClass(element, [ "two three", " " ]);
+    expect(element.className).toBe("one two three");
+  });
 });
 
 describe("removeClass", () => {
+  it("removes repeated tokens and never treats empty text as a class", () => {
+    const element = document.createElement("div");
+    expect(hasClass(element, "")).toBe(false);
+    element.className = "foo foo bar";
+    removeClass(element, "foo");
+    expect(element.className).toBe("bar");
+  });
+
   it("should remove the specified class from the element", () => {
     // Create a dummy element with a class
     const element = document.createElement("div");
@@ -187,6 +213,27 @@ describe("removeClass", () => {
 });
 
 describe("injectStyle", () => {
+  it("updates a style adopted from another document", () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const style = frame.contentDocument.createElement("style");
+    style.id = "adopted-style";
+    document.head.append(style);
+    frame.remove();
+    expect(injectStyle("body { color: red; }", { id: style.id })).toBe(true);
+    expect(style.textContent).toBe("body { color: red; }");
+  });
+
+  it("leaves unrelated elements with the requested ID intact", () => {
+    const div = document.createElement("div");
+    div.id = "occupied";
+    div.textContent = "Keep me";
+    document.body.appendChild(div);
+    expect(injectStyle("body { color: red; }", { id: div.id })).toBe(false);
+    expect(div.textContent).toBe("Keep me");
+    div.remove();
+  });
+
   beforeEach(() => {
     // Clear the document head before each test
     document.head.innerHTML = "";
@@ -777,6 +824,50 @@ describe("customScrollBarForTransformEle", () => {
 });
 
 describe("setImgSizeBySrc", () => {
+  it("does not interpret a literal question mark in a parameter name as a delimiter", () => {
+    document.body.innerHTML = "<img src=\"a.jpg??width=100&height=20\">";
+    setImgSizeBySrc();
+    expect(document.images[0].style.width).toBe("");
+    expect(document.images[0].style.height).toBe("20px");
+  });
+
+  it("handles numeric and encoded dimensions and ignores fragments", () => {
+    document.body.innerHTML = "<img src=\"a.jpg?width=100&height=50%25\"><img src=\"b.jpg#?width=20px\">";
+    setImgSizeBySrc();
+    expect(document.images[0].style.width).toBe("100px");
+    expect(document.images[0].style.height).toBe("50%");
+    expect(document.images[1].style.width).toBe("");
+  });
+
+  it("does not invoke an unrelated global $ as jQuery", () => {
+    const original = window.$;
+    try {
+      window.$ = jest.fn();
+      setImgSizeBySrc();
+      expect(window.$).not.toHaveBeenCalled();
+      expect(document.images[0].style.width).toBe("100px");
+    } finally {
+      if (original === undefined) delete window.$;
+      else window.$ = original;
+    }
+  });
+
+  it("passes normalized dimensions to jQuery when available", () => {
+    const original = window.jQuery;
+    const width = jest.fn();
+    const height = jest.fn();
+    try {
+      window.jQuery = () => ({ width, height });
+      document.body.innerHTML = "<img src=\"a.jpg?width=100&height=50%25\">";
+      setImgSizeBySrc();
+      expect(width).toHaveBeenCalledWith("100px");
+      expect(height).toHaveBeenCalledWith("50%");
+    } finally {
+      if (original === undefined) delete window.jQuery;
+      else window.jQuery = original;
+    }
+  });
+
   beforeEach(() => {
     // Setup a mock document body for each test
     document.body.innerHTML = `
@@ -1090,6 +1181,13 @@ describe("hideElements and showElements", () => {
 });
 
 describe("extractElementText", () => {
+  it("excludes matching images before substituting alt text", () => {
+    const element = document.createElement("div");
+    element.innerHTML = "<img class=\"skip\" alt=\"hidden\"><img alt=\"visible\">";
+    expect(extractElementText(element, { excludeSelector: "img.skip" })).toBe("visible");
+    expect(element.querySelectorAll("img")).toHaveLength(2);
+  });
+
   it("replaces images, removes excluded descendants, and normalizes text", () => {
     const element = document.createElement("article");
     element.innerHTML = `

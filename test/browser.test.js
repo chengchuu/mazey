@@ -380,6 +380,21 @@ describe("operating-system helpers", () => {
     expect(isIOS(operatingSystemUserAgents.macos)).toBe(false);
   });
 
+  it("distinguishes iPod hardware from its iPhone OS token", () => {
+    setNavigatorProperty("userAgent", operatingSystemUserAgents.ipod);
+    window.MAZEY_BROWSER_INFO = undefined;
+    expect(getBrowserInfo().appleType).toBe("ipod");
+  });
+
+  it.each([
+    [ "CriOS", "chrome" ],
+    [ "FxiOS", "firefox" ],
+  ])("recognizes %s before the Safari compatibility token", (token, supporter) => {
+    setNavigatorProperty("userAgent", operatingSystemUserAgents.iphone.replace("Mobile/", `${token}/126.0 Mobile/`));
+    window.MAZEY_BROWSER_INFO = undefined;
+    expect(getBrowserInfo()).toMatchObject({ supporter, supporterVs: "126.0", engine: "webkit" });
+  });
+
   it("recognizes iPadOS desktop mode from current navigator signals", () => {
     setNavigatorProperty("userAgent", operatingSystemUserAgents.macos);
     setNavigatorProperty("platform", "MacIntel");
@@ -975,6 +990,8 @@ describe("getBrowserInfo", () => {
     } finally {
       if (originalUserAgent) {
         Object.defineProperty(navigator, "userAgent", originalUserAgent);
+      } else {
+        delete navigator.userAgent;
       }
       window.MAZEY_BROWSER_INFO = originalBrowserInfo;
     }

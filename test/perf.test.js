@@ -157,9 +157,13 @@ describe("getPerformance navigation timing", () => {
     }
     if (originalReadyState) {
       Object.defineProperty(document, "readyState", originalReadyState);
+    } else {
+      delete document.readyState;
     }
     if (originalUserAgent) {
       Object.defineProperty(navigator, "userAgent", originalUserAgent);
+    } else {
+      delete navigator.userAgent;
     }
     if (originalOrientation) {
       Object.defineProperty(window.screen, "orientation", originalOrientation);
@@ -177,6 +181,63 @@ describe("getPerformance navigation timing", () => {
       delete window.performance.getEntriesByType;
     }
     jest.useRealTimers();
+  });
+
+  it("settles and disconnects when only first contentful paint is reported", async () => {
+    const disconnect = jest.fn();
+    class Observer {
+      static supportedEntryTypes = [ "paint" ];
+      constructor(callback) {
+        this.disconnect = disconnect;
+        this.observe = () => callback({
+          getEntries: () => [ { name: "first-contentful-paint", startTime: 50 } ],
+        });
+      }
+    }
+    Object.defineProperty(window, "PerformanceObserver", { configurable: true, value: Observer });
+    const result = getFP();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    await expect(result).resolves.toBe(0);
+  });
+
+  it.each([
+    [ "Mozilla/5.0 (Linux; Android 14; Pixel 8)", "android", "14", { angle: 270 } ],
+    [ "Mozilla/5.0 (Android 14)", "android", "14", { angle: 90 } ],
+    [ "Mozilla/5.0 (Linux; android 13.1; Mobile)", "android", "13.1", { angle: 90 } ],
+    [ "Mozilla/5.0 (iPhone; U; CPU iPhone OS 17_5 like Mac OS X)", "ios", "17_5", { angle: 90 } ],
+    [ "Mozilla/5.0 (iPad; CPU OS 16_6 like Mac OS X)", "ios", "16_6", { type: "landscape-primary", angle: 0 } ],
+  ])("reports the OS and landscape orientation for %s", async (userAgent, os, osVersion, orientation) => {
+    Object.defineProperty(navigator, "userAgent", { configurable: true, value: userAgent });
+    Object.defineProperty(window.screen, "orientation", { configurable: true, value: orientation });
+    Object.defineProperty(document, "readyState", { configurable: true, value: "complete" });
+    Object.defineProperty(window.performance, "getEntriesByType", {
+      configurable: true,
+      value: () => [ createNavigationTiming() ],
+    });
+    await expect(getPerformance(true)).resolves.toMatchObject({ os, osVersion, screenDirection: "-" });
+  });
+
+  it("recognizes desktop-mode iPadOS without treating the macOS token as an iOS version", async () => {
+    const platform = jest.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const touchPoints = Object.getOwnPropertyDescriptor(navigator, "maxTouchPoints");
+    try {
+      Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: 5 });
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 Safari/605.1.15",
+      });
+      Object.defineProperty(window.performance, "getEntriesByType", {
+        configurable: true,
+        value: () => [ createNavigationTiming() ],
+      });
+      await expect(getPerformance(true)).resolves.toMatchObject({
+        os: "ios", deviceType: "ipad", osVersion: "",
+      });
+    } finally {
+      platform.mockRestore();
+      if (touchPoints) Object.defineProperty(navigator, "maxTouchPoints", touchPoints);
+      else delete navigator.maxTouchPoints;
+    }
   });
 
   it("settles for an already-loaded document and reports desktop Linux correctly", async () => {

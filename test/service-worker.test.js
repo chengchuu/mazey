@@ -79,6 +79,9 @@ test("app-shell installation precaches API entry dependencies", async () => {
   await installation;
 
   const fetchedUrls = fetch.mock.calls.map(([url]) => url);
+  expect(fetchedUrls).toContain(
+    `${projectConfig.site.basePath}images/${projectConfig.assets.logoFile}`
+  );
   for (const asset of apiAssets) {
     expect(fetchedUrls).toContain(asset);
     expect(runtimeCache.put).toHaveBeenCalledWith(
@@ -227,15 +230,39 @@ test("offline responses come only from the current Mazey cache", async () => {
   expect(caches.match).not.toHaveBeenCalled();
 });
 
-test.each(["playground/?theme=dark", "?home=1"])(
+test("serves the precached manifest when offline", async () => {
+  const { fetch, listeners, runtimeCache } = evaluateWorker();
+  const manifest = { source: "manifest" };
+  runtimeCache.match.mockResolvedValue(manifest);
+  fetch.mockRejectedValue(new Error("Offline"));
+  let response;
+  listeners.fetch({
+    request: {
+      destination: "manifest",
+      method: "GET",
+      url: new URL("manifest.webmanifest", projectConfig.site.url).href,
+    },
+    respondWith: (promise) => {
+      response = promise;
+    },
+  });
+  await expect(response).resolves.toBe(manifest);
+});
+
+test.each([
+  ["playground/?theme=dark", "playground/"],
+  ["?home=1", ""],
+  ["api/index.html", "api/"],
+  ["playground/index.html?theme=dark", "playground/"],
+])(
   "offline navigation to %s uses its precached page before the homepage fallback",
-  async (relativeUrl) => {
+  async (relativeUrl, shellPath) => {
     const { fetch, listeners, runtimeCache } = evaluateWorker();
     const url = new URL(relativeUrl, projectConfig.site.url);
     const page = { source: url.pathname };
     const home = { source: "fallback homepage" };
     runtimeCache.match.mockImplementation(async (key) => {
-      if (key === url.pathname) return page;
+      if (key === projectConfig.site.basePath + shellPath) return page;
       if (key === projectConfig.site.basePath) return home;
       return undefined;
     });

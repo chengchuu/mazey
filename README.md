@@ -20,46 +20,44 @@ reusable functions that would otherwise be duplicated across project-specific
 
 ## Install
 
-Use Mazey via [npm](https://www.npmjs.com/package/mazey).
-
 ```bash
 npm install mazey
 ```
 
-Use Mazey from CDN.
+## Usage
+
+Format a duration in milliseconds as readable text using any of these three methods.
+
+### npm
+
+```javascript
+import { formatDurationFromMs } from "mazey";
+
+formatDurationFromMs(90000); // "1.5 minutes"
+```
+
+### CDN (ES Module)
+
+```html
+<script type="module">
+  import { formatDurationFromMs } from "https://cdn.jsdelivr.net/npm/mazey@latest/lib/index.esm.js";
+
+  formatDurationFromMs(90000); // "1.5 minutes"
+</script>
+```
+
+### CDN (Global Build)
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/mazey@latest/lib/mazey.min.js"></script>
+<script>
+  mazey.formatDurationFromMs(90000); // "1.5 minutes"
+</script>
 ```
 
 You can also download and serve the
 [latest browser bundle](https://cdn.jsdelivr.net/npm/mazey@latest/lib/mazey.min.js)
 yourself.
-
-## Usage
-
-Example: Format a duration in milliseconds as readable text.
-
-Import Mazey from [npm](https://www.npmjs.com/package/mazey).
-
-```javascript
-import { formatDurationFromMs } from "mazey";
-
-const duration = formatDurationFromMs(90000);
-
-console.log(duration); // Output: "1.5 minutes"
-```
-
-Use Mazey from CDN.
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/mazey@latest/lib/mazey.min.js"></script>
-<script>
-  const duration = mazey.formatDurationFromMs(90000);
-
-  console.log(duration); // Output: "1.5 minutes"
-</script>
-```
 
 ## API Examples
 
@@ -69,7 +67,6 @@ There are some examples maintained by hand below. For more information, please c
 ### Table of Contents
 
 <!-- toc - begin -->
-- Generated with ❤️
 - [Load Resource](#load-resource)
   - [loadCSS](#loadcss)
   - [loadImage](#loadimage)
@@ -78,7 +75,6 @@ There are some examples maintained by hand below. For more information, please c
   - [windowLoaded](#windowloaded)
 - [Util](#util)
   - [assignDefined](#assigndefined)
-  - [compatibleExist (deprecated)](#compatibleexist)
   - [convertCamelToKebab](#convertcameltokebab)
   - [convertCamelToSnake](#convertcameltosnake)
   - [convertSnakeToCamel](#convertsnaketocamel)
@@ -107,7 +103,6 @@ There are some examples maintained by hand below. For more information, please c
   - [isToday](#istoday)
   - [isValidData](#isvaliddata)
   - [isValidDate](#isvaliddate)
-  - [join (deprecated)](#join)
   - [parseJsonSafe](#parsejsonsafe)
   - [parseLocalDateTime](#parselocaldatetime)
   - [repeatUntilConditionMet](#repeatuntilconditionmet)
@@ -132,19 +127,15 @@ There are some examples maintained by hand below. For more information, please c
 - [DOM](#dom)
   - [Class Helpers](#class-helpers)
   - [createCSSRule](#createcssrule)
-  - [customScrollBarForTransformEle (deprecated)](#customscrollbarfortransformele)
   - [extractElementText](#extractelementtext)
   - [hideElements and showElements](#hideelements-and-showelements)
   - [injectStyle](#injectstyle)
   - [isValidCssSelector](#isvalidcssselector)
   - [newLine](#newline)
-  - [renderTable (deprecated)](#rendertable)
-  - [resetForm (deprecated)](#resetform)
   - [resolveElementTarget](#resolveelementtarget)
 - [Event](#event)
   - [onEvent](#onevent)
 - [Calculate and Formula](#calculate-and-formula)
-  - [calcContainImageSizeAndPosition (deprecated)](#calccontainimagesizeandposition)
   - [calculateAspectRatio](#calculateaspectratio)
   - [calculateCAGR](#calculatecagr)
   - [longestComSubsequence](#longestcomsubsequence)
@@ -1026,39 +1017,6 @@ Output:
 The helper does not read `package.json` itself and does not mutate the supplied
 manifest.
 
-#### join
-
-Deprecated. Retained for compatibility with Mazey 1.4.39. Join truthy values with a separator. Falsy values are skipped.
-
-```javascript
-const ret = join(" - ", 123, 456);
-console.log(ret);
-```
-
-Output:
-
-```text
-123 - 456
-```
-
-#### compatibleExist
-
-Deprecated. Retained for compatibility with Mazey 1.4.39. Return the value when it is truthy, including numbers and booleans. Falsy values such as `null`, `undefined`, `0`, and `false` return the replacement, or `——`.
-
-```javascript
-console.log(compatibleExist(""));
-console.log(compatibleExist("", "N.A."));
-console.log(compatibleExist("Mazey", "N.A."));
-```
-
-Output:
-
-```text
-——
-N.A.
-Mazey
-```
-
 ### URL
 
 #### getURLPathExtension
@@ -1540,36 +1498,6 @@ a<br />b<br />c
 a<br /><br />bc
 ```
 
-#### renderTable
-
-Deprecated. Retained for compatibility with Mazey 1.4.39, with a cell-markup change. Mazey 1.4.39 inserted cell values as HTML. Current calls insert them as text. Pass `{ trustedHtml: true }` to insert trusted markup as HTML. A `null` cell becomes `N.A.`. An empty array renders `No data`.
-
-```javascript
-renderTable("orders", [
-  { name: "Mazey", count: null },
-], [ "name", "count" ]);
-```
-
-#### resetForm
-
-Deprecated. Retained for compatibility with Mazey 1.4.39. Clear the first control for each `name`. An input becomes an empty string, and a select with options returns to its first option. A missing control is skipped. An empty select is left unchanged.
-
-```javascript
-resetForm("username", "city");
-```
-
-#### customScrollBarForTransformEle
-
-Deprecated. Retained for compatibility with Mazey 1.4.39. Draw a scrollbar for an element positioned with `transform`. Pass `action: "hide"` to hide it and cancel a pending placement for the same container. Repeated calls before the 25 ms update keep that deadline and use the latest arguments. The bar is positioned inside the container. A zero-height image hides the bar. Each container keeps its own style rules.
-
-```javascript
-customScrollBarForTransformEle({
-  containerClassName: "stage",
-  imgBoxClassName: "frame",
-  imgClassName: "photo",
-});
-```
-
 ### Event
 
 #### onEvent
@@ -1728,26 +1656,6 @@ Output:
 
 ```text
 4
-```
-
-#### calcContainImageSizeAndPosition
-
-Deprecated. Retained for compatibility with Mazey 1.4.39. Fit an image to the viewport width. Center it when the scaled height is shorter than the viewport. Start it at the top when the scaled height is taller. A non-positive original width, or a non-finite dimension, returns zeros.
-
-```javascript
-const ret = calcContainImageSizeAndPosition({
-  oriImageWidth: 300,
-  oriImageHeight: 300,
-  viewportWidth: 375,
-  viewportHeight: 812,
-});
-console.log(ret);
-```
-
-Output:
-
-```text
-{ targetImageWidth: 375, targetImageHeight: 375, top: 218.5, wPer: 1.25 }
 ```
 
 ### Browser Information

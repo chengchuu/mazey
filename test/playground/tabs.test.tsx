@@ -74,6 +74,8 @@ test("uses a valid initial hash and ignores an unknown hash", () => {
 });
 
 test("clicking a tab updates content and replaces the hash", async () => {
+  const state = { page: "playground" };
+  window.history.replaceState(state, "", "/playground/");
   const user = userEvent.setup();
   const replaceState = jest.spyOn(window.history, "replaceState");
   render(<PlaygroundTabs />);
@@ -85,7 +87,7 @@ test("clicking a tab updates content and replaces the hash", async () => {
     "true"
   );
   expect(screen.getByRole("tabpanel")).toHaveAttribute("id", "aspect-ratio");
-  expect(replaceState).toHaveBeenCalledWith(null, "", "#aspect-ratio");
+  expect(replaceState).toHaveBeenCalledWith(state, "", "#aspect-ratio");
   expect(window.location.hash).toBe("#aspect-ratio");
 });
 
@@ -108,6 +110,17 @@ test("supports wrapped arrow, Home, and End keyboard navigation", async () => {
   expect(screen.getByRole("tab", { name: "Aspect ratio" })).toHaveFocus();
   await user.keyboard("{Home}");
   expect(dateTab).toHaveFocus();
+});
+
+test("clearing the hash restores the default tab without changing the URL", () => {
+  window.history.replaceState(null, "", "#cagr");
+  render(<PlaygroundTabs />);
+  act(() => {
+    window.history.replaceState(null, "", "/playground/");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(screen.getByRole("tabpanel")).toHaveAttribute("id", "date-interval");
+  expect(window.location.hash).toBe("");
 });
 
 test("responds to a later valid hash change", () => {

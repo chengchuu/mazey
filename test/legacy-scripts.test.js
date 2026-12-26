@@ -3,6 +3,7 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const pkg = require("../package.json");
 const legacyBuildHelper = require("../scripts/legacy/build-helper");
@@ -19,6 +20,38 @@ test("legacy helpers remain available from their canonical directory", () => {
       release: expect.any(Function),
     })
   );
+});
+
+test("generateToc replaces the generator credit with only API headings", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mazey-toc-"));
+  const file = path.join(dir, "README.md");
+  const markdown = `# Mazey
+
+## Usage
+### npm
+### CDN (ES Module)
+### CDN (Global Build)
+
+## API Examples
+### Table of Contents
+<!-- toc - begin -->
+- Generated with ❤️
+<!-- toc - end -->
+
+### Utilities
+#### npmPackage
+
+## Browser support
+`;
+  try {
+    fs.writeFileSync(file, markdown);
+    legacyBuildHelper.generateToc(file);
+    expect(fs.readFileSync(file, "utf8")).toBe(
+      markdown.replace("- Generated with ❤️", "- [Utilities](#utilities)\n  - [npmPackage](#npmpackage)")
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("published legacy helpers document their optional developer setup", () => {
